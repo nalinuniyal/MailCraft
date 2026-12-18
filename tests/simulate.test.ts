@@ -82,3 +82,23 @@ describe("contrast", () => {
     expect(checkContrast(`<td style="background-color:#111111"><p style="color:#eeeeee">x</p></td>`)).toEqual([]);
   });
 });
+
+import { inlineCss, minifyHtml, toPlainText } from "@/lib/tools/transform";
+describe("code tools", () => {
+  it("inlines CSS and keeps media queries", () => {
+    const out = inlineCss(`<html><head><style>p{color:#111}@media (max-width:600px){p{color:#222}}</style></head><body><p>x</p></body></html>`);
+    expect(out).toMatch(/<p style="color: ?#111;?">x<\/p>/);
+    expect(out).toMatch(/@media \(max-width:\s?600px\)/);
+  });
+  it("minifies but keeps Outlook conditional comments", () => {
+    const out = minifyHtml(`<p>a</p>\n  <!-- note -->\n  <!--[if mso]><table><tr><td><![endif]-->\n<p>b</p>`);
+    expect(out).not.toMatch(/note/);
+    expect(out).toMatch(/<!--\[if mso\]>/);
+  });
+  it("produces a plain-text version with links and without hidden preheader", () => {
+    const out = toPlainText(`<div style="display:none">hidden preview</div><h1>Hello</h1><p>Read <a href="https://x.com/a">our post</a>.</p><img src="x" alt="y">`);
+    expect(out).toContain("Hello");
+    expect(out).toContain("our post (https://x.com/a)");
+    expect(out).not.toContain("hidden preview");
+  });
+});
