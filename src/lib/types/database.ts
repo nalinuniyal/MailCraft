@@ -33,6 +33,7 @@ export type ProjectRow = {
   tags: string[];
   source_template_id: string | null;
   last_opened_at: string | null;
+  salesforce_template_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -88,6 +89,18 @@ export type ReportRow = {
   model: string | null;
   created_at: string;
 }
+export type SalesforceConnectionRow = {
+  user_id: string;
+  my_domain_url: string;
+  client_id: string;
+  client_secret_enc: string;
+  agent_id: string | null;
+  folder_id: string | null;
+  org_name: string | null;
+  last_verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
 export type ActivityRow = { id: number; user_id: string; project_id: string | null; action: string; details: Json; created_at: string }
 
 export type Database = {
@@ -96,7 +109,7 @@ export type Database = {
     Tables: {
       profiles: Table<ProfileRow, { id: string; display_name?: string | null; avatar_url?: string | null }>;
       user_preferences: Table<PreferencesRow, Partial<PreferencesRow> & { user_id: string }>;
-      projects: Table<ProjectRow, { name: string; html?: string; description?: string | null; subject?: string | null; preheader?: string | null; tags?: string[]; source_template_id?: string | null; last_opened_at?: string | null; user_id?: string }>;
+      projects: Table<ProjectRow, { name: string; html?: string; description?: string | null; subject?: string | null; preheader?: string | null; tags?: string[]; source_template_id?: string | null; last_opened_at?: string | null; salesforce_template_id?: string | null; user_id?: string }>;
       email_versions: Table<VersionRow, { project_id: string; html: string; message?: string | null; source?: VersionSource; user_id?: string }>;
       template_categories: Table<CategoryRow, Omit<CategoryRow, "id"> & { id?: string }>;
       email_templates: Table<TemplateRow, { name: string; html: string; description?: string | null; category_id?: string | null; tags?: string[]; user_id?: string }, Partial<TemplateRow>, [
@@ -106,6 +119,7 @@ export type Database = {
       analysis_reports: Table<ReportRow, { kind: ReportKind; title: string; project_id?: string | null; version_id?: string | null; score?: number | null; counts?: Json; issues?: Json; sections?: Json; summary?: string | null; html_hash?: string | null; model?: string | null; user_id?: string }, Partial<ReportRow>, [
         { foreignKeyName: "analysis_reports_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
       ]>;
+      salesforce_connections: Table<SalesforceConnectionRow, { my_domain_url: string; client_id: string; client_secret_enc: string; agent_id?: string | null; folder_id?: string | null; org_name?: string | null; last_verified_at?: string | null; user_id?: string }>;
       activity_log: Table<ActivityRow, { action: string; project_id?: string | null; details?: Json; user_id?: string }>;
     };
     Views: Record<string, never>;

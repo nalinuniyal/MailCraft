@@ -6,7 +6,7 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 import { toast } from "sonner";
 import {
   Save, Wand2, Download, Copy, Upload, Search, Undo2, Redo2, Eye, EyeOff, ChevronLeft, MoreHorizontal, FoldVertical, UnfoldVertical,
-  Loader2, CheckCircle2, CircleDot, AlertCircle, History, FileDown, PanelRightOpen, PanelRightClose, ShieldCheck, Sparkles, Blocks, LayoutTemplate, LayoutGrid,
+  Loader2, CheckCircle2, CircleDot, AlertCircle, History, FileDown, PanelRightOpen, PanelRightClose, ShieldCheck, Sparkles, Blocks, LayoutTemplate, LayoutGrid, CloudUpload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PushToSalesforceDialog } from "@/components/salesforce/push-dialog";
 import { CodeEditor, type CodeEditorHandle, type EditorMarker } from "@/components/editor/code-editor";
 import { EmailPreview, DEFAULT_PREVIEW, type PreviewState } from "@/components/preview/email-preview";
 import { ProjectTitle } from "./project-title";
@@ -62,6 +63,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
   const { status, onChange: trackChange, persist, isDirty } = useProjectSave(project.id, project.html, prefs.autosave);
   const router = useRouter();
   const [opening, setOpening] = React.useState(false);
+  const [sfOpen, setSfOpen] = React.useState(false);
   // Testing reads the saved HTML, so save first when there are unsaved edits.
   const openTests = React.useCallback(async () => {
     setOpening(true);
@@ -167,6 +169,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
               <DropdownMenuItem onSelect={() => { setVersionMsg(""); setVersionDialog(true); }}><History /> Save version with message…</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setTemplateOpen(true)} data-testid="save-as-template"><LayoutTemplate /> Save as template…</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => { const sel = editor.current?.getSelectionText() ?? ""; if (!sel.trim()) return void toast.info("Select some HTML in the editor first."); setComponentHtml(sel); }}><Blocks /> Save selection as component…</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setSfOpen(true)}><CloudUpload /> Send to Salesforce…</DropdownMenuItem>
               <DropdownMenuItem onSelect={copy}><Copy /> Copy source</DropdownMenuItem>
               <DropdownMenuItem onSelect={download}><FileDown /> Download .html</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => fileInput.current?.click()}><Upload /> Replace with uploaded file…</DropdownMenuItem>
@@ -180,6 +183,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
           </DropdownMenu>
           <ToolbarButton label={showInspector ? "Hide inspector" : "Show inspector"} onClick={() => setShowInspector((s) => !s)} icon={showInspector ? PanelRightClose : PanelRightOpen} />
           <input ref={fileInput} type="file" accept=".html,.htm,.txt,text/html,text/plain" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleFile(f); e.target.value = ""; }} />
+          <PushToSalesforceDialog open={sfOpen} onOpenChange={setSfOpen} projectId={project.id} name={name} beforePush={() => persist({ createVersion: false, source: "autosave", quiet: true })} />
         </div>
       </div>
 

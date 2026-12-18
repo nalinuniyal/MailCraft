@@ -8,16 +8,19 @@ import { TestSuite } from "@/components/test/test-suite";
 
 export const metadata: Metadata = { title: "Test email" };
 
-const TABS = ["previews", "inbox", "checks", "tools", "send"];
+const TABS = ["previews", "inbox", "checks", "tools", "send", "agent"];
 
 export default async function TestProjectPage({ params, searchParams }: PageProps<"/test/[projectId]">) {
   const { projectId } = await params;
   const { tab } = await searchParams;
   if (!z.uuid().safeParse(projectId).success) notFound();
-  await requireUser();
+  const user = await requireUser();
   const supabase = await createClient();
-  const { data: project } = await supabase.from("projects").select("id, name, html, subject, preheader").eq("id", projectId).maybeSingle();
+  const [{ data: project }, { data: sf }] = await Promise.all([
+    supabase.from("projects").select("id, name, html, subject, preheader").eq("id", projectId).maybeSingle(),
+    supabase.from("salesforce_connections").select("agent_id").eq("user_id", user.id).maybeSingle(),
+  ]);
   if (!project) notFound();
-  const initialTab = typeof tab === "string" && TABS.includes(tab) ? tab : "previews";
-  return <TestSuite key={project.id} project={project} aiConfigured={isAiConfigured()} smtpConfigured={isTestSendConfigured()} initialTab={initialTab} />;
+  const initialTab = typeof tab === "string" && TABS.includes(tab) && (tab !== "agent" || sf?.agent_id) ? tab : "previews";
+  return <TestSuite key={project.id} project={project} aiConfigured={isAiConfigured()} smtpConfigured={isTestSendConfigured()} salesforce={{ connected: !!sf, agent: !!sf?.agent_id }} initialTab={initialTab} />;
 }
