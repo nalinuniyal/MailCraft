@@ -1,11 +1,12 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { toast } from "sonner";
 import {
   Save, Wand2, Download, Copy, Upload, Search, Undo2, Redo2, Eye, EyeOff, ChevronLeft, MoreHorizontal, FoldVertical, UnfoldVertical,
-  Loader2, CheckCircle2, CircleDot, AlertCircle, History, FileDown, PanelRightOpen, PanelRightClose, ShieldCheck, Sparkles, Blocks, LayoutTemplate,
+  Loader2, CheckCircle2, CircleDot, AlertCircle, History, FileDown, PanelRightOpen, PanelRightClose, ShieldCheck, Sparkles, Blocks, LayoutTemplate, LayoutGrid,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -58,7 +59,15 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
   const fileInput = React.useRef<HTMLInputElement>(null);
   const language = React.useMemo(() => (hasMergeTags(project.html) ? "html-merge" : "html"), [project.html]);
 
-  const { status, onChange: trackChange, persist } = useProjectSave(project.id, project.html, prefs.autosave);
+  const { status, onChange: trackChange, persist, isDirty } = useProjectSave(project.id, project.html, prefs.autosave);
+  const router = useRouter();
+  const [opening, setOpening] = React.useState(false);
+  // Testing reads the saved HTML, so save first when there are unsaved edits.
+  const openTests = React.useCallback(async () => {
+    setOpening(true);
+    if (isDirty()) await persist({ createVersion: false, source: "autosave", quiet: true });
+    router.push(`/test/${project.id}`);
+  }, [isDirty, persist, router, project.id]);
 
   const onChange = React.useCallback((v: string) => {
     setHtml(v);
@@ -127,7 +136,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
     <div className="flex h-full min-h-0 flex-col">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-1 border-b px-2 py-1.5 md:px-3">
-        <Button asChild variant="ghost" size="icon-sm" aria-label="Back to projects"><Link href="/projects"><ChevronLeft /></Link></Button>
+        <Button asChild variant="ghost" size="icon-sm" aria-label="Back to emails"><Link href="/projects"><ChevronLeft /></Link></Button>
         <ProjectTitle id={project.id} name={name} onRenamed={setName} />
         <span className={cn("text-muted-foreground ml-1 hidden items-center gap-1 text-xs sm:flex", status.state === "error" && "text-destructive", status.state === "dirty" && "text-warning")} data-testid="save-status">
           <StatusIcon className={cn("size-3.5", status.state === "saving" && "animate-spin")} /> {statusText}
@@ -146,6 +155,9 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
           <Button size="sm" variant="ghost" onClick={download}><Download /> <span className="hidden lg:inline">Download</span></Button>
           <Button size="sm" variant="ghost" onClick={() => setInsertOpen(true)} data-testid="insert-button"><Blocks /> <span className="hidden lg:inline">Insert</span></Button>
           <StudioActionsSlot editorRef={editor} html={html} onOpenInspector={(tab) => { setInspectorTab(tab); setShowInspector(true); if (tab === "issues") setAnalyzeNonce((n) => n + 1); }} />
+          <Button size="sm" variant="outline" onClick={openTests} disabled={opening} data-testid="test-button">
+            {opening ? <Loader2 className="animate-spin" /> : <LayoutGrid />} Test
+          </Button>
           <Button size="sm" onClick={() => save()} disabled={status.state === "saving"} data-testid="save-button">
             {status.state === "saving" ? <Loader2 className="animate-spin" /> : <Save />} Save
           </Button>

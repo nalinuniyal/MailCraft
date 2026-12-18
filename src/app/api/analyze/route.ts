@@ -2,12 +2,13 @@ import { z } from "zod";
 import { requireApiUser, readJson } from "@/lib/api";
 import { validateEmail } from "@/lib/email/validate";
 import { analyzeCompatibility } from "@/lib/email/compat";
+import { lintDeliverability } from "@/lib/email/deliverability";
 import { MAX_HTML_BYTES } from "@/lib/email/limits";
 import { consumeRateLimit, rateLimitResponse, envInt } from "@/lib/rate-limit";
 
-const Body = z.object({ html: z.string().min(1).max(MAX_HTML_BYTES) });
+const Body = z.object({ html: z.string().min(1).max(MAX_HTML_BYTES), subject: z.string().max(250).nullish(), preheader: z.string().max(250).nullish() });
 
-/** Deterministic analysis: HTML validation + Can I Email compatibility. No AI involved. */
+/** Deterministic analysis: HTML validation, Can I Email compatibility and spam signals. No AI involved. */
 export async function POST(req: Request) {
   const auth = await requireApiUser();
   if ("error" in auth) return auth.error;
@@ -19,5 +20,6 @@ export async function POST(req: Request) {
   if (!limit.allowed) return rateLimitResponse(limit);
   const validation = validateEmail(parsed.data.html);
   const compatibility = analyzeCompatibility(parsed.data.html);
-  return Response.json({ validation, compatibility });
+  const deliverability = lintDeliverability(parsed.data.html, { subject: parsed.data.subject, preheader: parsed.data.preheader });
+  return Response.json({ validation, compatibility, deliverability });
 }

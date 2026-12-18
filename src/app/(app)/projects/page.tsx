@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { ProjectsToolbar } from "@/components/projects/projects-toolbar";
 import { ProjectActions } from "@/components/projects/project-actions";
 
-export const metadata: Metadata = { title: "Projects" };
+export const metadata: Metadata = { title: "Emails" };
 
 export default async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   const sp = await searchParams;
@@ -27,7 +27,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
 
   return (
     <div className="mx-auto grid max-w-6xl gap-5 p-4 md:p-6">
-      <PageHeader title="Projects" description="Every email you're developing, with its versions and reports." />
+      <PageHeader title="Emails" description="Every email you're building, with its versions and QA reports." />
       <ProjectsToolbar initialOpen={sp.new === "1"} />
       {projects.length === 0 ? (
         <EmptyState icon={q ? Mail : FolderKanban} title={q ? "No matching emails" : "No emails yet"} description={q ? `Nothing matches “${q}”.` : "Create a blank email, upload HTML or start from a template."} />
