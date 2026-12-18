@@ -42,5 +42,5 @@ test("settings: save profile and export data", async ({ page }) => {
   const download = page.waitForEvent("download");
   await page.click("[data-testid=export-data]");
   const file = await download;
-  expect(file.suggestedFilename()).toMatch(/^mailcraft-export-.*\.json$/);
+  expect(file.suggestedFilename()).toMatch(/^sendable-export-.*\.json$/);
 });

@@ -13,7 +13,7 @@ export default function SetupPage() {
         <Logo />
         <h1 className="text-xl font-semibold">Setup required</h1>
         <p className="text-muted-foreground text-sm">
-          MailCraft needs a Supabase project for authentication and storage. Add these environment variables and restart the server:
+          Sendable needs a Supabase project for authentication and storage. Add these environment variables and restart the server:
         </p>
         <pre className="bg-muted overflow-x-auto rounded-md p-4 font-mono text-xs">{`NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon or publishable key>

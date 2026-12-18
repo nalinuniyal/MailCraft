@@ -43,7 +43,7 @@ body{font:14px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1118
 h1{margin-bottom:4px}.muted{color:#6b7280}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border:1px solid #e5e7eb;padding:6px 8px;text-align:left;vertical-align:top}
 .score{font-size:40px;font-weight:700}.issue{border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;margin:10px 0}.sev{color:#fff;border-radius:4px;padding:1px 6px;font-size:11px;text-transform:uppercase}
 pre{background:#f3f4f6;padding:10px;border-radius:6px;overflow:auto;font-size:12px}</style></head><body>
-<h1>${esc(r.title)}</h1><p class="muted">Generated ${esc(new Date(r.created_at).toUTCString())}${r.projectName ? ` · ${esc(r.projectName)}` : ""} · MailCraft AI</p>
+<h1>${esc(r.title)}</h1><p class="muted">Generated ${esc(new Date(r.created_at).toUTCString())}${r.projectName ? ` · ${esc(r.projectName)}` : ""} · Sendable</p>
 ${r.score != null ? `<p><span class="score">${r.score}</span>/100 &nbsp; ${r.counts.critical ?? 0} critical · ${r.counts.high ?? 0} high · ${r.counts.medium ?? 0} medium · ${r.counts.low ?? 0} low</p>` : ""}
 <h2>Summary</h2><table><tr><th>Check</th><th>Status</th><th>Result</th></tr>${sections}</table>
 ${compat}<h2>Outstanding issues (${r.issues.length})</h2>${issues || "<p>No issues.</p>"}${sugg}

@@ -42,22 +42,22 @@ export function AppShell({
   }, [toggle]);
 
   return (
-    <div className="flex h-svh overflow-hidden">
+    <div className="bg-sidebar flex h-svh overflow-hidden">
       <AppSidebar collapsed={collapsed} onToggle={toggle} />
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="bg-sidebar w-64 p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <div className="flex h-14 items-center border-b px-3"><Logo /></div>
+          <div className="flex h-16 items-center px-5"><Logo /></div>
           <SidebarNav collapsed={false} onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="bg-background/80 supports-[backdrop-filter]:bg-background/60 flex h-14 shrink-0 items-center gap-2 border-b px-3 backdrop-blur md:px-5">
+      <div className="bg-background flex min-w-0 flex-1 flex-col md:my-2 md:mr-2 md:overflow-hidden md:rounded-2xl md:border md:shadow-sm">
+        <header className="bg-background/80 supports-[backdrop-filter]:bg-background/70 flex h-16 shrink-0 items-center gap-2 border-b px-3 backdrop-blur md:px-6">
           <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
             <Menu />
           </Button>
           <div id="page-toolbar" className="flex min-w-0 flex-1 items-center gap-2" />
-          <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
+          <Button asChild size="sm" className="hidden sm:inline-flex">
             <Link href="/projects?new=1"><Plus /> New email</Link>
           </Button>
           <ThemeToggle />

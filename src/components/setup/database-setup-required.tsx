@@ -1,7 +1,7 @@
 import { Database } from "lucide-react";
 
 /**
- * Shown instead of the app when the Supabase project has no MailCraft tables
+ * Shown instead of the app when the Supabase project has no Sendable tables
  * yet, so a fresh deployment explains what to do rather than crashing.
  */
 export function DatabaseSetupRequired() {
@@ -12,7 +12,7 @@ export function DatabaseSetupRequired() {
         <div className="grid gap-1.5">
           <h1 className="text-lg font-semibold">Finish setting up the database</h1>
           <p className="text-muted-foreground text-sm">
-            You are signed in, but this Supabase project doesn&apos;t have MailCraft&apos;s tables yet, so there is nothing to load.
+            You are signed in, but this Supabase project doesn&apos;t have Sendable&apos;s tables yet, so there is nothing to load.
           </p>
         </div>
         <ol className="text-muted-foreground list-decimal space-y-1.5 pl-5 text-sm">

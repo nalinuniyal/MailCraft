@@ -150,7 +150,7 @@ function DataCard() {
     const res = await exportMyData();
     setPending(false);
     if (!res.ok) return void toast.error(res.error);
-    downloadText(`mailcraft-export-${new Date().toISOString().slice(0, 10)}.json`, res.data.json, "application/json");
+    downloadText(`sendable-export-${new Date().toISOString().slice(0, 10)}.json`, res.data.json, "application/json");
   }
   return (
     <Card>

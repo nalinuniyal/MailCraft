@@ -69,9 +69,9 @@ export async function checkUrl(raw: string, kind: "link" | "image", timeoutMs = 
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       let res: Awaited<ReturnType<typeof undiciFetch>>;
       try {
-        res = await undiciFetch(url, { dispatcher: guardedAgent, method: "HEAD", redirect: "manual", signal: ctrl.signal, headers: { "user-agent": "MailCraftLinkChecker/1.0" } });
+        res = await undiciFetch(url, { dispatcher: guardedAgent, method: "HEAD", redirect: "manual", signal: ctrl.signal, headers: { "user-agent": "SendableLinkChecker/1.0" } });
         if (res.status === 405 || res.status === 403 || res.status === 501) {
-          res = await undiciFetch(url, { dispatcher: guardedAgent, method: "GET", redirect: "manual", signal: ctrl.signal, headers: { "user-agent": "MailCraftLinkChecker/1.0", range: "bytes=0-0" } });
+          res = await undiciFetch(url, { dispatcher: guardedAgent, method: "GET", redirect: "manual", signal: ctrl.signal, headers: { "user-agent": "SendableLinkChecker/1.0", range: "bytes=0-0" } });
           await res.body?.cancel();
         }
       } finally {

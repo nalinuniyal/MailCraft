@@ -1,29 +1,28 @@
-import {
-  LayoutDashboard, FolderKanban, Code2, LayoutTemplate, Blocks, ShieldCheck, Cloud, FileCheck2, Settings,
-} from "lucide-react";
+import { Home, Mail, LayoutTemplate, Blocks, MonitorSmartphone, Braces, Cloud, FileCheck2, ShieldCheck, Settings } from "lucide-react";
 
 export const NAV_SECTIONS = [
   {
-    label: "Workspace",
+    label: "Create",
     items: [
-      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/projects", label: "Projects", icon: FolderKanban },
-      { href: "/studio", label: "Code Studio", icon: Code2 },
-    ],
-  },
-  {
-    label: "Libraries",
-    items: [
+      { href: "/dashboard", label: "Home", icon: Home },
+      { href: "/projects", label: "Emails", icon: Mail },
       { href: "/templates", label: "Templates", icon: LayoutTemplate },
-      { href: "/components", label: "Components", icon: Blocks },
+      { href: "/components", label: "Blocks", icon: Blocks },
     ],
   },
   {
-    label: "Quality",
+    label: "Test",
     items: [
-      { href: "/compatibility", label: "Compatibility", icon: ShieldCheck },
-      { href: "/reports", label: "QA Reports", icon: FileCheck2 },
-      { href: "/sfmc", label: "SFMC Toolkit", icon: Cloud },
+      { href: "/test", label: "Inbox previews", icon: MonitorSmartphone },
+      { href: "/reports", label: "QA reports", icon: FileCheck2 },
+      { href: "/compatibility", label: "CSS support", icon: ShieldCheck },
+    ],
+  },
+  {
+    label: "Connect",
+    items: [
+      { href: "/personalize", label: "Personalize", icon: Braces },
+      { href: "/salesforce", label: "Salesforce", icon: Cloud },
     ],
   },
 ] as const;

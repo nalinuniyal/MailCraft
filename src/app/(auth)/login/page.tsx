@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <div className="grid gap-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Sign in to your MailCraft workspace.</p>
+        <p className="text-muted-foreground mt-1 text-sm">Sign in to your Sendable workspace.</p>
       </div>
       {sp.error === "link" && <p className="text-destructive text-sm">That link is invalid or has expired. Please try again.</p>}
       <AuthForm

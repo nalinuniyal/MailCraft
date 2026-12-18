@@ -1,31 +1,28 @@
+import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
+/** Paper plane leaving a rounded tile: the email is ready to go. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-7", className)}>
+    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-8 shrink-0", className)}>
       <defs>
-        <linearGradient id="mc-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="oklch(0.72 0.17 285)" />
-          <stop offset="1" stopColor="oklch(0.58 0.2 255)" />
+        <linearGradient id="sb-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#14b8a6" />
+          <stop offset="1" stopColor="#0f766e" />
         </linearGradient>
       </defs>
-      <rect width="32" height="32" rx="8" fill="url(#mc-g)" />
-      <path d="M8 11.5 16 17l8-5.5M8.5 10h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 7 20.5v-9A1.5 1.5 0 0 1 8.5 10Z" fill="none" stroke="white" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="m19.5 4.5.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="white" />
+      <rect width="32" height="32" rx="9" fill="url(#sb-g)" />
+      <path d="M7.5 15.2 24.6 8.1c.5-.2 1 .3.8.8l-7.1 17.1c-.2.5-.9.5-1.1 0l-2.6-6.1-6.1-2.6c-.5-.2-.5-.9 0-1.1Z" fill="#fff" />
+      <path d="m14.6 19.9 5.2-5.2" stroke="#0f766e" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
 
-export function Logo({ collapsed = false }: { collapsed?: boolean }) {
+export function Logo({ collapsed = false, className }: { collapsed?: boolean; className?: string }) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className={cn("flex items-center gap-2.5", className)}>
       <LogoMark />
-      {!collapsed && (
-        <div className="leading-tight">
-          <div className="text-sm font-semibold tracking-tight">MailCraft AI</div>
-          <div className="text-muted-foreground text-[10px] tracking-wide uppercase">Email Developer Studio</div>
-        </div>
-      )}
+      {!collapsed && <span className="text-[17px] font-bold tracking-tight">{BRAND.name}</span>}
     </div>
   );
 }

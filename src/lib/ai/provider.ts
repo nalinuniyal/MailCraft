@@ -1,6 +1,6 @@
 import "server-only";
 
-/* Which AI provider MailCraft talks to. The only module that reads AI keys,
+/* Which AI provider Sendable talks to. The only module that reads AI keys,
  * together with the two clients. "server-only" makes any import from a client
  * component a build error, so keys never reach the browser. */
 

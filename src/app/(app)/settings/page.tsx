@@ -20,7 +20,7 @@ export default async function SettingsPage() {
       <SettingsForms
         email={user.email ?? ""}
         displayName={profile?.display_name ?? ""}
-        prefs={prefs ?? { theme: "dark", editor_font_size: 13, editor_word_wrap: false, editor_minimap: true, autosave: true, default_viewport: "desktop" }}
+        prefs={prefs ?? { theme: "light", editor_font_size: 13, editor_word_wrap: false, editor_minimap: true, autosave: true, default_viewport: "desktop" }}
         system={{
           ai: aiProviderInfo(),
           aiPerHour: envInt("AI_RATE_LIMIT_PER_HOUR", 30),

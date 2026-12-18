@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { BRAND } from "@/lib/brand";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { NAV_SECTIONS, SETTINGS_ITEM } from "./nav-items";
@@ -18,12 +19,12 @@ function NavLink({ item, collapsed, onNavigate }: { item: Item; collapsed: boole
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors",
-        active ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+        "group flex h-9 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium transition-colors",
+        active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
         collapsed && "justify-center px-0",
       )}
     >
-      <item.icon className={cn("size-4 shrink-0", active ? "text-sidebar-primary" : "text-muted-foreground group-hover:text-foreground")} />
+      <item.icon className={cn("size-[18px] shrink-0", active ? "text-sidebar-primary" : "text-muted-foreground group-hover:text-foreground")} />
       {!collapsed && <span className="truncate">{item.label}</span>}
     </Link>
   );
@@ -38,10 +39,10 @@ function NavLink({ item, collapsed, onNavigate }: { item: Item; collapsed: boole
 
 export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   return (
-    <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-2 py-3 scrollbar-thin">
+    <nav className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4 scrollbar-thin">
       {NAV_SECTIONS.map((section) => (
         <div key={section.label} className="grid gap-0.5">
-          {!collapsed && <p className="text-muted-foreground/70 mb-1 px-2.5 text-[10px] font-medium tracking-wider uppercase">{section.label}</p>}
+          {!collapsed && <p className="text-muted-foreground/70 mb-1.5 px-3 text-[11px] font-semibold">{section.label}</p>}
           {section.items.map((item) => <NavLink key={item.href} item={item} collapsed={collapsed} onNavigate={onNavigate} />)}
         </div>
       ))}
@@ -55,14 +56,14 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
 export function AppSidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   return (
     <aside
-      className={cn("bg-sidebar text-sidebar-foreground hidden h-svh shrink-0 flex-col border-r transition-[width] duration-200 md:flex", collapsed ? "w-[60px]" : "w-60")}
+      className={cn("bg-sidebar text-sidebar-foreground hidden h-svh shrink-0 flex-col transition-[width] duration-200 md:flex", collapsed ? "w-[68px]" : "w-64")}
       aria-label="Main navigation"
     >
-      <div className={cn("flex h-14 items-center border-b px-3", collapsed && "justify-center px-0")}>
-        <Link href="/dashboard" aria-label="MailCraft AI dashboard"><Logo collapsed={collapsed} /></Link>
+      <div className={cn("flex h-16 items-center px-5", collapsed && "justify-center px-0")}>
+        <Link href="/dashboard" aria-label={`${BRAND.name} home`}><Logo collapsed={collapsed} /></Link>
       </div>
       <SidebarNav collapsed={collapsed} />
-      <div className={cn("border-t p-2", collapsed && "flex justify-center")}>
+      <div className={cn("p-3", collapsed && "flex justify-center")}>
         <button
           type="button"
           onClick={onToggle}
