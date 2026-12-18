@@ -1,8 +1,18 @@
-# MailCraft AI – Email Developer Studio
+# Sendable
 
-An AI-assisted studio for HTML email developers: write, upload, validate, debug, preview and QA email templates.
+Build, test and ship HTML email. Write or upload an email, preview it across 27 simulated email clients in light and dark mode, run every pre-send check in one click, fix issues with AI, send real test emails and push the finished email to Salesforce. Works with any sending platform.
 
-> **Honest previews.** Viewport and client "profiles" are simulations (viewport size, known client limitations, Can I Email-based warnings, dark-mode approximation). They do **not** reproduce Gmail, Outlook or Apple Mail rendering engines. Real screenshots require a Litmus / Email on Acid integration (see `docs/ARCHITECTURE.md`).
+> **Honest previews.** Client previews are simulations: Sendable removes the CSS each client doesn't support (Can I Email data), resolves Outlook conditional comments and applies each client's dark-mode behaviour and Gmail clipping. They are not screenshots from real devices, so confirm important sends with a test send.
+
+## What's inside
+- **Studio** – Monaco editor with merge-tag highlighting, live validation, versions, templates and reusable blocks.
+- **Inbox previews** (`/test/<id>`) – side-by-side grid of 27 clients (desktop, webmail, mobile), dark mode, images off, sample merge data, and an enlarged view listing the CSS each client drops.
+- **Prepare for send** – one click runs HTML, accessibility (including WCAG contrast), CSS support, link and image, spam-signal and optional AI checks, then shows a readiness checklist and saves a QA report.
+- **Subject & preview** – desktop and phone inbox mock-ups with approximate truncation.
+- **Code tools** – CSS inliner, minifier that keeps Outlook conditionals, plain-text version.
+- **Test sends** – through your own SMTP server, up to 10 recipients.
+- **Personalize** (`/personalize`) – generic merge tags (`{{ first_name | default: "there" }}`, `*|FNAME|*`, Liquid/Handlebars logic) previewed with sample data, plus merge-tag checks and snippets.
+- **Salesforce** (`/salesforce`) – connect an org, send an email as an email template, and chat with your Agentforce agent.
 
 ## Stack
 Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui (Radix) · Monaco Editor · Supabase (Postgres, Auth, RLS) · Anthropic Claude API (server-side only) · Vercel.
@@ -20,12 +30,12 @@ npm run dev
 
 ### 1. Supabase
 1. Create a project at supabase.com.
-2. Apply the schema: run every file in `supabase/migrations/` (in order) and then `supabase/seed.sql` in the SQL editor, or with the CLI: `supabase link --project-ref <ref> && supabase db push && psql "$DB_URL" -f supabase/seed.sql`.
+2. Apply the schema: in the SQL Editor run `supabase/setup.sql` (new project) or `supabase/upgrade.sql` (project that ran the earlier MailCraft setup). Or with the CLI: `supabase link --project-ref <ref> && supabase db push && psql "$DB_URL" -f supabase/seed.sql`.
 3. Auth → URL configuration: set **Site URL** to your app URL and add `<app-url>/auth/confirm` to redirect URLs.
 4. Copy the project URL and anon/publishable key into `.env.local`.
 
 ### 2. AI provider
-Set one key. MailCraft supports three providers, all called only from server code (`src/lib/ai/`, marked `server-only`), so keys never reach the browser:
+Set one key. Sendable supports three providers, all called only from server code (`src/lib/ai/`, marked `server-only`), so keys never reach the browser:
 
 | Provider | Key | Default models (override with `AI_MODEL_ANALYZE` / `AI_MODEL_ASSIST`) |
 |---|---|---|
@@ -60,14 +70,15 @@ How the AI features work:
 | `PROJECT_CREATE_RATE_LIMIT_PER_HOUR` | no | default 100 |
 | `REPORT_RATE_LIMIT_PER_HOUR` | no | QA reports, default 60 |
 | `LIBRARY_WRITE_RATE_LIMIT_PER_HOUR` | no | template and component saves, default 120 |
+| `INTEGRATION_SECRET_KEY` | for Salesforce | `openssl rand -base64 32`; encrypts stored Salesforce secrets |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | for test sends | any SMTP provider |
 
 Without Supabase variables the app shows a `/setup` page instead of crashing.
 
-## Libraries and SFMC
-- **Seed data** (`supabase/seed.sql`): 11 template categories, 12 built-in templates and 15 components, generated from `scripts/seed/*.mjs` by `npm run seed:build`. The seed is idempotent (deterministic ids, upserts). Every built-in template passes MailCraft's validator with no critical or high issues (`tests/seed.test.ts`).
+## Libraries
+- **Seed data** (`supabase/seed.sql`): 11 template categories, 12 built-in templates and 15 components, generated from `scripts/seed/*.mjs` by `npm run seed:build`. The seed is idempotent (deterministic ids, upserts). Every built-in template passes Sendable's validator with no critical or high issues (`tests/seed.test.ts`).
 - **Templates** (`/templates`): sandboxed, script-free thumbnails; filter by category, built-in or yours; "Use template" creates a new project. In the studio, ⋯ → *Save as template* stores your own.
 - **Components** (`/components`, studio toolbar → *Insert*): `{{key|default}}` placeholders become form fields; values are HTML-escaped on insert. ⋯ → *Save selection as component* stores your own.
-- **SFMC toolkit** (`/sfmc`): AMPscript snippets, personalization strings, a sample-subscriber preview and static AMPscript checks. The preview substitutes personalization strings and simple variables only; it does **not** execute AMPscript (conditions, loops, lookups and functions are shown as markers). AMPscript checks also run in the studio's live validation. The Marketing Cloud API integration is designed (`src/lib/sfmc/integration.ts`) but not built.
 
 ## Projects, versions and settings
 - Every save is an immutable version. **Version history** (`/projects/<id>/history`, or studio ⋯ → *Version history*) compares any two versions side by side or as previews, downloads any version, and restores one. Restoring adds a new version; nothing is deleted.

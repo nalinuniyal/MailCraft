@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
-import { Moon, Sun, ImageOff, Image as ImageIcon, Maximize2, AlertTriangle, Info } from "lucide-react";
+import { Moon, Sun, ImageOff, Image as ImageIcon, Maximize2, AlertTriangle, Info, Braces } from "lucide-react";
+import { DEFAULT_SAMPLE_DATA, findMergeTags, renderMergePreview } from "@/lib/personalize/merge-tags";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,8 +19,10 @@ export interface GridSettings {
   dark: boolean;
   blockImages: boolean;
   size: TileSize;
+  /** Fill merge tags with sample subscriber data, as a real send would. */
+  merge: boolean;
 }
-export const DEFAULT_GRID_SETTINGS: GridSettings = { clients: DEFAULT_GRID, dark: false, blockImages: false, size: "M" };
+export const DEFAULT_GRID_SETTINGS: GridSettings = { clients: DEFAULT_GRID, dark: false, blockImages: false, size: "M", merge: true };
 
 /** Lazily mounts children when scrolled near the viewport, so 27 iframes don't all render at once. */
 function useInView<T extends Element>(margin = "400px") {
@@ -72,7 +75,9 @@ function ClientTile({ html, client, dark, blockImages, tileWidth, onOpen }: { ht
   );
 }
 
-export function PreviewGrid({ html, settings, onSettingsChange }: { html: string; settings: GridSettings; onSettingsChange: (s: GridSettings) => void }) {
+export function PreviewGrid({ html: source, settings, onSettingsChange }: { html: string; settings: GridSettings; onSettingsChange: (s: GridSettings) => void }) {
+  const hasTags = React.useMemo(() => findMergeTags(source).length > 0, [source]);
+  const html = React.useMemo(() => (settings.merge && hasTags ? renderMergePreview(source, DEFAULT_SAMPLE_DATA).html : source), [source, settings.merge, hasTags]);
   const [open, setOpen] = React.useState<EmailClient | null>(null);
   const selected = new Set(settings.clients);
   const clients = EMAIL_CLIENTS.filter((c) => selected.has(c.id));
@@ -98,6 +103,11 @@ export function PreviewGrid({ html, settings, onSettingsChange }: { html: string
         <Button size="sm" variant={settings.blockImages ? "default" : "outline"} onClick={() => onSettingsChange({ ...settings, blockImages: !settings.blockImages })} aria-pressed={settings.blockImages}>
           {settings.blockImages ? <ImageOff /> : <ImageIcon />} {settings.blockImages ? "Images off" : "Images on"}
         </Button>
+        {hasTags && (
+          <Button size="sm" variant={settings.merge ? "default" : "outline"} onClick={() => onSettingsChange({ ...settings, merge: !settings.merge })} aria-pressed={settings.merge} title="Fill merge tags with sample data (Personalize page)">
+            <Braces /> {settings.merge ? "Sample data" : "Raw merge tags"}
+          </Button>
+        )}
         <div className="bg-muted ml-auto inline-flex rounded-lg p-0.5" role="group" aria-label="Tile size">
           {(Object.keys(TILE_SIZES) as TileSize[]).map((s) => (
             <button key={s} type="button" onClick={() => onSettingsChange({ ...settings, size: s })} className={cn("rounded-md px-2.5 py-1 text-xs font-medium", settings.size === s ? "bg-background shadow-sm" : "text-muted-foreground")}>{s}</button>

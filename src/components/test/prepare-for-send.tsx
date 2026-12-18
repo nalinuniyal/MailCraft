@@ -44,7 +44,7 @@ export function readiness(r: RunResult, meta: { subject: string; preheader: stri
   const size = byteLength(r.html);
   const broken = r.links?.filter((l) => !l.ok).length ?? 0;
   return [
-    { label: "Subject line", ok: meta.subject.trim().length > 0, detail: meta.subject.trim() ? `"${meta.subject.trim()}"` : "Add a subject in the Inbox view tab." },
+    { label: "Subject line", ok: meta.subject.trim().length > 0, detail: meta.subject.trim() ? `"${meta.subject.trim()}"` : "Add one in the Subject & preview tab." },
     { label: "Preview text (preheader)", ok: meta.preheader.trim().length > 0, detail: meta.preheader.trim() ? "Set." : "Add preview text so inboxes don't show stray body copy." },
     { label: "No critical or high issues", ok: blocking === 0, detail: blocking ? `${blocking} to fix below.` : "Nothing blocking." },
     { label: "Links and images respond", ok: r.links ? broken === 0 : null, detail: r.links ? (broken ? `${broken} of ${r.links.length} failed.` : `${r.links.length} checked.`) : "No absolute links or images to check." },

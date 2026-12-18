@@ -1,4 +1,4 @@
-# MailCraft AI – Email Developer Studio: Architecture & Plan
+# Sendable – Architecture
 
 ## 1. Architecture
 
@@ -6,7 +6,7 @@
 
 **Data & auth:** Supabase Postgres + Supabase Auth via `@supabase/ssr` (cookie sessions refreshed in `proxy.ts`). Every user-owned row carries `user_id` and is protected by Row Level Security. The browser only ever holds the anon/publishable key; no service-role key is used by the app.
 
-**Editor:** Monaco (`@monaco-editor/react`, bundled locally, no CDN) with HTML/CSS highlighting, folding, find/replace, undo/redo; a custom AMPscript language (Monarch tokenizer). Formatting via Prettier standalone (HTML parser) in the browser. Diff review with Monaco DiffEditor.
+**Editor:** Monaco (`@monaco-editor/react`, bundled locally, no CDN) with HTML/CSS highlighting, folding, find/replace, undo/redo; a custom "html-merge" language (Monarch tokenizer) that highlights merge tags and Liquid/Handlebars logic. Formatting via Prettier standalone (HTML parser) in the browser. Diff review with Monaco DiffEditor.
 
 **Preview (safe by construction):**
 - HTML is rendered only in `<iframe sandbox>` with **no** `allow-scripts` and **no** `allow-same-origin`, fed through `srcdoc`, plus an injected CSP meta (`script-src 'none'`).
@@ -24,12 +24,18 @@
 
 **AI (server-side only):** `/api/ai/analyze` and `/api/ai/assist` call the Anthropic API with `ANTHROPIC_API_KEY` (never sent to the browser). Defaults: `claude-opus-5-5` for analysis/fixes, `claude-sonnet-5-5` for chat (env-configurable). Output is schema-constrained JSON: issues, and fixes as exact `find → replace` patches against the current source. The client shows each patch in a diff; nothing is written to the editor without the user approving it, and AI applies create a version so they can be undone. Requests are authenticated, size-limited and rate-limited (Postgres-backed counter, works on serverless).
 
-**SFMC toolkit:** AMPscript/SSJS highlighting, snippet library, personalization strings, sample subscriber data with a *substitution preview* (only `%%Attr%%` strings and simple `AttributeValue` lookups are substituted and it is labelled as such; AMPscript is never claimed to execute). AMPscript lint warnings (unbalanced `%%[ ]%%` blocks, unknown functions, missing `@` variables, etc.). `SfmcProvider` interface documented for future Content Builder / preview API integration.
+**Rendering simulation:** 27 email clients (`src/lib/rendering/clients.ts`). For each client, `simulate.ts` removes CSS that client doesn't support (Can I Email data), resolves Outlook conditional comments, applies the client's dark-mode behaviour (none / prefers-color-scheme / partial / full inversion), Gmail clipping and `<style>` limits. Always labelled as a simulation, never as a screenshot.
+
+**Testing suite (`/test/[id]`):** preview grid across clients (light/dark, images off, sample merge data), subject and preview-text inbox view, "Prepare for send" (validation, CSS support, links, spam signals, contrast, optional AI review, readiness checklist, QA report), code tools (CSS inliner, minifier, plain text) and SMTP test sends.
+
+**Personalization:** generic merge tags (`{{ name | default: "x" }}`, `*|NAME|*`, Liquid/Handlebars logic) with lint rules and a sample-data preview on `/personalize`.
+
+**Salesforce:** per-user connection (client credentials flow, AES-GCM-encrypted secret), send an email as a Classic email template, and Agentforce chat via the Agent API, proxied by `/api/salesforce/agent`.
 
 ## 2. Folder structure
 
 ```
-mailcraft/
+sendable/
 ├─ src/
 │  ├─ app/
 │  │  ├─ (auth)/login, signup, forgot-password
@@ -41,17 +47,17 @@ mailcraft/
 │  │  │  ├─ templates/ , templates/[id]
 │  │  │  ├─ components/
 │  │  │  ├─ compatibility/
-│  │  │  ├─ sfmc/
+│  │  │  ├─ test/ · personalize/ · salesforce/
 │  │  │  ├─ reports/ , reports/[id]
 │  │  │  └─ settings/
 │  │  └─ api/ai/analyze, api/ai/assist, api/links/check, api/reports/[id]/download
-│  ├─ components/ui (shadcn) · layout · dashboard · editor · preview · analysis · ai · templates · sfmc
+│  ├─ components/ui (shadcn) · layout · dashboard · editor · preview · analysis · ai · templates · test · personalize · salesforce
 │  ├─ lib/
 │  │  ├─ supabase/ (client, server, proxy)
 │  │  ├─ email/ (parse, sanitize, validate, compat, qa, format)
 │  │  ├─ ai/ (anthropic client, prompts, schemas)
 │  │  ├─ rendering/providers (preview + future Litmus/EoA)
-│  │  ├─ sfmc/ (ampscript language, lint, snippets)
+│  │  ├─ rendering/ (clients, simulate, preview) · personalize/ · salesforce/ · mail/ · tools/
 │  │  ├─ actions/ (server actions: projects, versions, templates, reports, prefs)
 │  │  └─ rate-limit.ts, validation.ts (zod)
 │  ├─ data/caniemail.json, seed templates & components
@@ -89,7 +95,8 @@ Indexes on (user_id, updated_at), (project_id, version_number) unique. `updated_
 | `ANTHROPIC_MODEL_ASSIST` | server (optional) | default `claude-sonnet-5-5` |
 | `NEXT_PUBLIC_SITE_URL` | client+server | auth redirect URLs |
 | `AI_RATE_LIMIT_PER_HOUR`, `LINK_CHECK_RATE_LIMIT_PER_HOUR`, `ANALYZE_RATE_LIMIT_PER_HOUR`, `PROJECT_CREATE_RATE_LIMIT_PER_HOUR`, `REPORT_RATE_LIMIT_PER_HOUR`, `LIBRARY_WRITE_RATE_LIMIT_PER_HOUR` | server (optional) | per-user hourly request limits |
-| future: `LITMUS_API_KEY`, `EMAILONACID_API_KEY`, `SFMC_CLIENT_ID/SECRET/SUBDOMAIN` | server | integrations |
+| `INTEGRATION_SECRET_KEY` | server | encrypts Salesforce secrets (32 bytes, base64) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | server | test sends |
 
 ## 5. Phase plan
 
@@ -99,5 +106,6 @@ All six phases are implemented. Deployment steps are in `docs/DEPLOYMENT.md`.
 2. **Code Studio** – Monaco editor, new/upload (click + drag-drop, type & size validated)/paste, format, find/replace, save + autosave versions, download, copy, split-screen live sandboxed preview.
 3. **Analysis** – validator, Can I Email compatibility checker (page + in-studio panel), responsive/client/dark-mode simulation, link/image checks, QA report generation, persistence and download.
 4. **AI** – analyze route (structured issues with severity filters), AI Fix + assistant chat with patch review, diff compare, apply one/all, undo; rate limits.
-5. **Libraries** – template library with seeded demo templates across 11 categories, save-as-template, clone/edit; component library with insert-at-cursor & customization; SFMC toolkit.
+5. **Libraries** – template library with seeded demo templates across 11 categories, save-as-template, clone/edit; component library with insert-at-cursor & customization.
+7. **Sendable revamp** – rebrand, light theme, client simulations, testing suite, prepare-for-send automation, personalization, Salesforce + Agentforce.
 6. **Management & hardening** – projects CRUD (rename/duplicate/delete), version compare/restore, history, unit + e2e tests, security headers/CSP, README, Vercel deployment guide.

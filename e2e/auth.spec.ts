@@ -17,6 +17,6 @@ test("health check is public and reports configuration honestly", async ({ reque
 test("sign up lands on an empty dashboard with no fake stats", async ({ page }) => {
   const errors = watchErrors(page);
   await signUp(page);
-  await expect(page.getByRole("heading", { name: /dashboard/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /what are you sending today/i }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -52,7 +52,8 @@ test("testing suite: preview grid, enlarge, and prepare-for-send checks", async 
   expect(await page.locator("[data-testid=client-tile]").count()).toBeGreaterThanOrEqual(10);
   await page.locator("[data-testid=client-tile] button").first().click();
   await expect(page.getByRole("dialog")).toContainText(/CSS this client drops/);
-  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.getByRole("tab", { name: /Prepare for send/ }).click();
   await page.click("[data-testid=run-checks]");

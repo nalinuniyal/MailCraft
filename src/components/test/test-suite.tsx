@@ -38,7 +38,7 @@ export function TestSuite({ project, aiConfigured, smtpConfigured, salesforce, i
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Test</p>
