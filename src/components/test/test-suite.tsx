@@ -27,6 +27,8 @@ export function TestSuite({ project, aiConfigured, smtpConfigured, salesforce, i
   React.useEffect(() => {
     try {
       const saved = localStorage.getItem(GRID_KEY);
+      // Restoring a saved preference after hydration; reading it during render would mismatch the server HTML.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setGrid({ ...DEFAULT_GRID_SETTINGS, ...JSON.parse(saved) });
     } catch {}
   }, []);

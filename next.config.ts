@@ -10,7 +10,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Every screen in MailCraft is per-user and session-dependent, so we opt out
+  // Every screen in Sendable is per-user and session-dependent, so we opt out
   // of Cache Components and render dynamically.
   turbopack: {
     rules: {

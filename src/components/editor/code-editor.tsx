@@ -89,7 +89,7 @@ export const CodeEditor = React.forwardRef<CodeEditorHandle, Props>(function Cod
       const ed = editorRef.current;
       if (!ed) return;
       ed.pushUndoStop();
-      ed.executeEdits("mailcraft", edits.map((e) => ({ range: e.range, text: e.text, forceMoveMarkers: true })));
+      ed.executeEdits("sendable", edits.map((e) => ({ range: e.range, text: e.text, forceMoveMarkers: true })));
       ed.pushUndoStop();
     },
     insertAtCursor(text) {
@@ -160,7 +160,7 @@ export const CodeEditor = React.forwardRef<CodeEditorHandle, Props>(function Cod
     if (!monaco || !model) return;
     monaco.editor.setModelMarkers(
       model,
-      "mailcraft",
+      "sendable",
       (markers ?? []).map((m) => {
         const line = Math.min(Math.max(1, m.line), model.getLineCount());
         return {

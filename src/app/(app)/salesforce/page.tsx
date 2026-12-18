@@ -18,7 +18,15 @@ const STEPS = [
 export default async function SalesforcePage() {
   const user = await requireUser();
   const supabase = await createClient();
-  const { data } = await supabase.from("salesforce_connections").select("my_domain_url, client_id, agent_id, folder_id, org_name, last_verified_at").eq("user_id", user.id).maybeSingle();
+  const { data, error } = await supabase.from("salesforce_connections").select("my_domain_url, client_id, agent_id, folder_id, org_name, last_verified_at").eq("user_id", user.id).maybeSingle();
+  if (error && (error.code === "PGRST205" || error.code === "42P01")) {
+    return (
+      <div className="mx-auto grid max-w-3xl gap-5 p-4 md:p-6">
+        <PageHeader title="Salesforce" description="One more database step is needed." />
+        <p className="bg-card rounded-xl border p-5 text-sm">Your database is missing the Salesforce table. In Supabase, open <strong>SQL Editor</strong> and run <code>supabase/upgrade.sql</code> from the repository, then reload this page.</p>
+      </div>
+    );
+  }
   const connection: ConnectionSummary | null = data ? { myDomainUrl: data.my_domain_url, clientId: data.client_id, agentId: data.agent_id, folderId: data.folder_id, orgName: data.org_name, lastVerifiedAt: data.last_verified_at } : null;
   return (
     <div className="mx-auto grid max-w-6xl gap-6 p-4 md:p-6">

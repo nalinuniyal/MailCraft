@@ -19,17 +19,16 @@ test("templates: browse, filter and start a project from a template", async ({ p
   expect(errors).toEqual([]);
 });
 
-test("components and SFMC toolkit render", async ({ page }) => {
+test("blocks and personalization preview render", async ({ page }) => {
   const errors = watchErrors(page);
   await signUp(page);
   await page.goto("/components");
   await expect(page.locator("[data-testid=component-list] li").first()).toBeVisible();
   expect(await page.locator("[data-testid=component-list] li").count()).toBeGreaterThanOrEqual(15);
 
-  await page.goto("/sfmc");
-  await expect(page.locator("[data-testid=sfmc-preview-note]")).toContainText(/not executed|substitut/i);
-  await page.fill("[data-testid=sub-FirstName]", "Priya");
-  await expect(page.frameLocator('iframe[title="Subscriber preview"]').locator("body")).toContainText("Priya");
+  await page.goto("/personalize");
+  await page.fill("[data-testid=sample-first_name]", "Priya");
+  await expect(page.frameLocator('iframe[title="Personalized preview"]').locator("body")).toContainText("Hi Priya");
   expect(errors).toEqual([]);
 });
 

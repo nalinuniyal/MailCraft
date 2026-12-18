@@ -41,3 +41,22 @@ test("compatibility page cites its data source", async ({ page }) => {
   await page.goto("/compatibility?q=flex");
   await expect(page.getByText(/caniemail/i).first()).toBeVisible();
 });
+
+test("testing suite: preview grid, enlarge, and prepare-for-send checks", async ({ page }) => {
+  const errors = watchErrors(page);
+  await signUp(page);
+  await uploadProject(page, path.join(__dirname, "fixtures/broken.html"));
+  await page.click("[data-testid=test-button]");
+  await page.waitForURL("**/test/**");
+  await expect(page.locator("[data-testid=client-tile]").first()).toBeVisible();
+  expect(await page.locator("[data-testid=client-tile]").count()).toBeGreaterThanOrEqual(10);
+  await page.locator("[data-testid=client-tile] button").first().click();
+  await expect(page.getByRole("dialog")).toContainText(/CSS this client drops/);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("tab", { name: /Prepare for send/ }).click();
+  await page.click("[data-testid=run-checks]");
+  await expect(page.locator("[data-testid=readiness]")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("[data-testid=readiness]")).toContainText(/Not ready yet|Ready to send/);
+  expect(errors).toEqual([]);
+});

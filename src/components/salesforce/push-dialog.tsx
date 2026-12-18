@@ -12,29 +12,38 @@ import type { SfFolder } from "@/lib/salesforce/client";
 
 const UNFILED = "__unfiled";
 
-export function PushToSalesforceDialog({ open, onOpenChange, projectId, name, beforePush }: { open: boolean; onOpenChange: (o: boolean) => void; projectId: string; name: string; beforePush?: () => Promise<unknown> }) {
+export function PushToSalesforceDialog(props: { open: boolean; onOpenChange: (o: boolean) => void; projectId: string; name: string; beforePush?: () => Promise<unknown> }) {
+  return (
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      <DialogContent>{props.open && <PushBody {...props} />}</DialogContent>
+    </Dialog>
+  );
+}
+
+/** Mounted fresh each time the dialog opens, so state starts clean. */
+function PushBody({ onOpenChange, projectId, name, beforePush }: { onOpenChange: (o: boolean) => void; projectId: string; name: string; beforePush?: () => Promise<unknown> }) {
   const [folders, setFolders] = React.useState<SfFolder[] | null>(null);
   const [folder, setFolder] = React.useState(UNFILED);
-  const [title, setTitle] = React.useState(name);
+  const [title, setTitle] = React.useState(name.slice(0, 80));
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [done, setDone] = React.useState<{ url: string; created: boolean } | null>(null);
 
   React.useEffect(() => {
-    if (!open) return;
-    setDone(null);
-    setError(null);
-    setTitle(name.slice(0, 80));
+    let live = true;
     listSalesforceFolders().then((r) => {
+      if (!live) return;
       if (r.ok) {
         setFolders(r.data.folders);
         if (r.data.defaultFolderId) setFolder(r.data.defaultFolderId);
       } else setError(r.error);
     });
-  }, [open, name]);
+    return () => { live = false; };
+  }, []);
 
   const push = async () => {
     setBusy(true);
+    setError(null);
     await beforePush?.();
     const r = await pushToSalesforce({ projectId, name: title, folderId: folder === UNFILED ? undefined : folder });
     setBusy(false);
@@ -45,8 +54,8 @@ export function PushToSalesforceDialog({ open, onOpenChange, projectId, name, be
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <>
+
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><CloudUpload className="size-5 text-sky-600" /> Send to Salesforce</DialogTitle>
           <DialogDescription>Saves this email as a Classic email template (custom HTML) in your connected org. Sending it again updates the same template.</DialogDescription>
@@ -79,7 +88,6 @@ export function PushToSalesforceDialog({ open, onOpenChange, projectId, name, be
           <Button variant="outline" onClick={() => onOpenChange(false)}>{done ? "Close" : "Cancel"}</Button>
           {!done && <Button onClick={push} disabled={busy || !title.trim()}>{busy ? <Loader2 className="animate-spin" /> : <CloudUpload />} Send to Salesforce</Button>}
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }

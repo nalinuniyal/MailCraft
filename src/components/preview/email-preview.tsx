@@ -139,7 +139,7 @@ export function EmailPreview({ html, state, onStateChange, className }: { html: 
                 <>
                   <p className="font-medium">{client.label} (simulation)</p>
                   <p className="mt-1">Unsupported CSS is removed using Can I Email data. Dark mode: {DARK_LABEL[client.dark].toLowerCase()}.</p>
-                  <p className="mt-1">The real client's engine can still differ. Use Send test to check real inboxes.</p>
+                  <p className="mt-1">The real client&apos;s engine can still differ. Use Send test to check real inboxes.</p>
                 </>
               ) : <p>Plain browser rendering of your sanitized HTML. Pick a client to apply its rules.</p>}
             </TooltipContent>

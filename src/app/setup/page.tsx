@@ -17,8 +17,9 @@ export default function SetupPage() {
         </p>
         <pre className="bg-muted overflow-x-auto rounded-md p-4 font-mono text-xs">{`NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon or publishable key>
-ANTHROPIC_API_KEY=<server-side only>`}</pre>
-        <p className="text-muted-foreground text-sm">Then apply the SQL in <code className="font-mono">supabase/migrations</code> and <code className="font-mono">supabase/seed.sql</code>. See README.md for details.</p>
+GROQ_API_KEY=<optional, or ANTHROPIC_API_KEY / XAI_API_KEY>
+INTEGRATION_SECRET_KEY=<openssl rand -base64 32>`}</pre>
+        <p className="text-muted-foreground text-sm">Then run <code className="font-mono">supabase/setup.sql</code> in the Supabase SQL Editor. See docs/DEPLOYMENT.md for details.</p>
       </div>
     </div>
   );

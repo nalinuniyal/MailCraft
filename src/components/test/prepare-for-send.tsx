@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Circle, Loader2, XCircle, MinusCircle, Rocket, FileCheck2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,7 @@ export function PrepareForSend({ html, projectId, subject, preheader, aiConfigur
   const [steps, setSteps] = React.useState<Record<StepId, StepState>>({ analyze: "idle", links: "idle", ai: "idle" });
   const [useAi, setUseAi] = React.useState(false);
   const [result, setResult] = React.useState<RunResult | null>(null);
+  const router = useRouter();
   const [running, setRunning] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const stale = result && result.html !== html;
@@ -110,7 +112,7 @@ export function PrepareForSend({ html, projectId, subject, preheader, aiConfigur
     setSaving(true);
     const r = await createQaReport({ projectId, html: result.html, links: result.links });
     setSaving(false);
-    if (r.ok) toast.success("QA report saved", { action: { label: "Open", onClick: () => (window.location.href = `/reports/${r.id}`) } });
+    if (r.ok) toast.success("QA report saved", { action: { label: "Open", onClick: () => router.push(`/reports/${r.id}`) } });
     else toast.error(r.error);
   };
 

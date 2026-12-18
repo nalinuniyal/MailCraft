@@ -17,15 +17,12 @@ const TOOLS: { id: Tool; label: string; icon: React.ComponentType<{ className?: 
 
 export function CodeTools({ projectId, html, onApplied }: { projectId: string; html: string; onApplied: (html: string) => void }) {
   const [tool, setTool] = React.useState<Tool>("inline");
-  const [output, setOutput] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-
-  React.useEffect(() => {
+  const { output, error } = React.useMemo(() => {
     try {
-      setOutput(tool === "inline" ? inlineCss(html) : tool === "minify" ? minifyHtml(html) : toPlainText(html));
+      return { output: tool === "inline" ? inlineCss(html) : tool === "minify" ? minifyHtml(html) : toPlainText(html), error: null };
     } catch (e) {
-      setOutput("");
-      toast.error(`Could not transform: ${(e as Error).message}`);
+      return { output: "", error: (e as Error).message };
     }
   }, [tool, html]);
 
@@ -62,6 +59,7 @@ export function CodeTools({ projectId, html, onApplied }: { projectId: string; h
         ))}
       </div>
       <p className="text-muted-foreground text-sm">{meta.help}</p>
+      {error && <p className="text-destructive text-sm">Could not transform this HTML: {error}</p>}
       <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
         <span>Original {formatBytes(byteLength(html))}</span>
         <span>→</span>

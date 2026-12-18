@@ -1,5 +1,5 @@
 {
-  "name": "mailcraft",
+  "name": "sendable",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -13,7 +13,8 @@
     "test:e2e": "playwright test --trace off",
     "postinstall": "node scripts/copy-monaco.mjs",
     "data:caniemail": "node scripts/build-caniemail.mjs",
-    "seed:build": "node scripts/build-seed.mjs"
+    "seed:build": "node scripts/build-seed.mjs",
+    "setup:build": "node scripts/build-setup.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

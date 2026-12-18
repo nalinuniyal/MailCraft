@@ -28,7 +28,6 @@ function useInView<T extends Element>(margin = "400px") {
   React.useEffect(() => {
     const el = ref.current;
     if (!el || seen) return;
-    if (typeof IntersectionObserver === "undefined") return void setSeen(true);
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) setSeen(true);
     }, { rootMargin: margin });

@@ -164,3 +164,13 @@ export async function restoreVersion(projectId: string, versionId: string): Prom
   revalidatePath("/dashboard");
   return { ok: true, data: { versionNumber: nv.version_number } };
 }
+
+/** The saved HTML of one of the user's emails (RLS limits it to their own). */
+export async function getProjectHtml(id: string): Promise<ActionResult<{ html: string; name: string }>> {
+  await requireUser();
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Invalid email." };
+  const supabase = await createClient();
+  const { data } = await supabase.from("projects").select("name, html").eq("id", id).maybeSingle();
+  if (!data) return { ok: false, error: "Email not found." };
+  return { ok: true, data };
+}

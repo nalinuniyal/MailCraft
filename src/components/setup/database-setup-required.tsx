@@ -17,8 +17,7 @@ export function DatabaseSetupRequired() {
         </div>
         <ol className="text-muted-foreground list-decimal space-y-1.5 pl-5 text-sm">
           <li>Open your Supabase project, then <span className="text-foreground">SQL Editor</span>.</li>
-          <li>Paste and run <code className="text-foreground">supabase/migrations/20261115000001_init.sql</code> from the repository.</li>
-          <li>Then paste and run <code className="text-foreground">supabase/seed.sql</code> to add the starter templates and components.</li>
+          <li>Paste and run <code className="text-foreground">supabase/setup.sql</code> from the repository. It creates the tables and adds the starter templates and blocks.</li>
           <li>Reload this page.</li>
         </ol>
         <p className="text-muted-foreground text-xs">Accounts created before the schema existed are picked up automatically.</p>
