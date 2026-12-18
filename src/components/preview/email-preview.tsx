@@ -1,24 +1,25 @@
 "use client";
 import * as React from "react";
-import { Monitor, Tablet, Smartphone, Moon, Sun, ImageOff, Image as ImageIcon, Info, Maximize2, Contrast } from "lucide-react";
+import { Monitor, Tablet, Smartphone, Moon, Sun, ImageOff, Image as ImageIcon, Info, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { buildPreviewDocument, type DarkMode } from "@/lib/rendering/preview";
-import { CLIENT_PROFILES, VIEWPORTS, getProfile, type ClientProfileId, type ViewportId } from "@/lib/rendering/profiles";
+import { buildPreviewDocument, VIEWPORTS, type ViewportId } from "@/lib/rendering/preview";
+import { CLIENT_GROUPS, DARK_LABEL, EMAIL_CLIENTS, getClient } from "@/lib/rendering/clients";
 import { cn } from "@/lib/utils";
 
 export interface PreviewState {
   viewport: ViewportId;
   customWidth: number;
-  profile: ClientProfileId;
-  dark: DarkMode;
+  /** EMAIL_CLIENTS id or "none". */
+  client: string;
+  dark: boolean;
   blockImages: boolean;
 }
 
-export const DEFAULT_PREVIEW: PreviewState = { viewport: "desktop", customWidth: 600, profile: "none", dark: "off", blockImages: false };
+export const DEFAULT_PREVIEW: PreviewState = { viewport: "desktop", customWidth: 600, client: "none", dark: false, blockImages: false };
 
 function useDebounced<T>(value: T, ms: number) {
   const [v, setV] = React.useState(value);
@@ -32,7 +33,7 @@ function useDebounced<T>(value: T, ms: number) {
 const VIEWPORT_ICONS = { desktop: Monitor, tablet: Tablet, mobile: Smartphone } as const;
 
 /** The sandboxed frame. No allow-scripts, no allow-same-origin: email HTML can never run code in the app. */
-export function PreviewFrame({ doc, width, dark, title = "Email preview", className }: { doc: string; width: number | string; dark: DarkMode; title?: string; className?: string }) {
+export function PreviewFrame({ doc, width, colorScheme = "light", title = "Email preview", className, style }: { doc: string; width: number | string; colorScheme?: "light" | "dark"; title?: string; className?: string; style?: React.CSSProperties }) {
   return (
     <iframe
       title={title}
@@ -41,19 +42,20 @@ export function PreviewFrame({ doc, width, dark, title = "Email preview", classN
       srcDoc={doc}
       className={cn("h-full border-0 bg-white", className)}
       // color-scheme on the iframe element drives prefers-color-scheme inside it
-      style={{ width, colorScheme: dark === "media" ? "dark" : "light" }}
+      style={{ width, colorScheme, ...style }}
     />
   );
 }
 
 export function EmailPreview({ html, state, onStateChange, className }: { html: string; state: PreviewState; onStateChange: (s: PreviewState) => void; className?: string }) {
   const debounced = useDebounced(html, 250);
-  const { doc, notes, report } = React.useMemo(
-    () => buildPreviewDocument(debounced, { profile: state.profile, dark: state.dark, blockRemoteImages: state.blockImages }),
-    [debounced, state.profile, state.dark, state.blockImages],
+  const { doc, notes, report, removed: unsupported, darkApplied } = React.useMemo(
+    () => buildPreviewDocument(debounced, { client: state.client, dark: state.dark, blockRemoteImages: state.blockImages }),
+    [debounced, state.client, state.dark, state.blockImages],
   );
   const width = state.viewport === "custom" ? state.customWidth : VIEWPORTS.find((v) => v.id === state.viewport)!.width;
-  const profile = getProfile(state.profile);
+  const client = getClient(state.client);
+  const scheme = darkApplied === "media" ? "dark" : "light";
   const [fullscreen, setFullscreen] = React.useState(false);
 
   // Scale the frame down when the pane is narrower than the simulated viewport.
@@ -99,23 +101,26 @@ export function EmailPreview({ html, state, onStateChange, className }: { html: 
           <span className="text-muted-foreground text-xs">px</span>
         </div>
         <div className="bg-border mx-1 h-5 w-px" />
-        <Select value={state.profile} onValueChange={(v) => set({ profile: v as ClientProfileId })}>
-          <SelectTrigger size="sm" className="h-7 text-xs" aria-label="Client profile"><SelectValue /></SelectTrigger>
+        <Select value={state.client} onValueChange={(v) => set({ client: v, viewport: getClient(v) && getClient(v)!.width < 500 ? "mobile" : state.viewport })}>
+          <SelectTrigger size="sm" className="h-7 max-w-[190px] text-xs" aria-label="Email client"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {CLIENT_PROFILES.map((p) => <SelectItem key={p.id} value={p.id}>{p.shortLabel}</SelectItem>)}
+            <SelectItem value="none">Browser (no client rules)</SelectItem>
+            {CLIENT_GROUPS.map((g) => (
+              <SelectGroup key={g}>
+                <SelectLabel>{g}</SelectLabel>
+                {EMAIL_CLIENTS.filter((c) => c.group === g).map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
+              </SelectGroup>
+            ))}
           </SelectContent>
         </Select>
-        <Select value={state.dark} onValueChange={(v) => set({ dark: v as DarkMode })}>
-          <SelectTrigger size="sm" className="h-7 text-xs" aria-label="Dark mode simulation">
-            {state.dark === "off" ? <Sun /> : state.dark === "media" ? <Moon /> : <Contrast />}
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="off">Light</SelectItem>
-            <SelectItem value="media">Dark (prefers-color-scheme)</SelectItem>
-            <SelectItem value="invert">Dark (forced inversion, approx.)</SelectItem>
-          </SelectContent>
-        </Select>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button size="icon-xs" variant={state.dark ? "secondary" : "ghost"} onClick={() => set({ dark: !state.dark })} aria-label="Toggle dark mode" aria-pressed={state.dark}>
+              {state.dark ? <Moon /> : <Sun />}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{state.dark ? "Dark mode on" : "Preview in dark mode"}</TooltipContent>
+        </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button size="icon-xs" variant={state.blockImages ? "secondary" : "ghost"} onClick={() => set({ blockImages: !state.blockImages })} aria-label="Toggle remote images" aria-pressed={state.blockImages}>
@@ -130,17 +135,21 @@ export function EmailPreview({ html, state, onStateChange, className }: { html: 
               <Button size="icon-xs" variant="ghost" aria-label="About this preview"><Info /></Button>
             </TooltipTrigger>
             <TooltipContent className="max-w-xs text-left">
-              <p className="font-medium">{profile.label}</p>
-              <p className="mt-1">Simulated: {profile.simulated.join("; ")}.</p>
-              <p className="mt-1">Not simulated: {profile.notSimulated.join("; ")}.</p>
+              {client ? (
+                <>
+                  <p className="font-medium">{client.label} (simulation)</p>
+                  <p className="mt-1">Unsupported CSS is removed using Can I Email data. Dark mode: {DARK_LABEL[client.dark].toLowerCase()}.</p>
+                  <p className="mt-1">The real client's engine can still differ. Use Send test to check real inboxes.</p>
+                </>
+              ) : <p>Plain browser rendering of your sanitized HTML. Pick a client to apply its rules.</p>}
             </TooltipContent>
           </Tooltip>
           <Button size="icon-xs" variant="ghost" onClick={() => setFullscreen(true)} aria-label="Full-screen preview"><Maximize2 /></Button>
         </div>
       </div>
-      {(state.profile !== "none" || notes.length > 0 || removed > 0) && (
+      {(client || notes.length > 0 || removed > 0) && (
         <div className="bg-muted/40 text-muted-foreground border-b px-3 py-1.5 text-[11px] leading-relaxed">
-          {state.profile !== "none" && <p><span className="text-warning font-medium">Simulation:</span> {profile.description} Not the real client renderer.</p>}
+          {client && <p><span className="text-warning font-medium">Simulation:</span> {client.label} rules applied{unsupported.length ? `, unsupported: ${unsupported.slice(0, 3).map((u) => u.title).join(", ")}${unsupported.length > 3 ? "…" : ""}` : ""}.</p>}
           {notes.map((n) => <p key={n}>{n}</p>)}
           {removed > 0 && <p>Preview sanitizer removed {removed} unsafe item{removed === 1 ? "" : "s"} ({[...new Set([...report.removedElements, ...report.removedAttributes])].slice(0, 4).join(", ")}). Your source is unchanged.</p>}
         </div>
@@ -151,7 +160,7 @@ export function EmailPreview({ html, state, onStateChange, className }: { html: 
             className="shadow-xl ring-1 ring-black/10"
             style={{ width, height: `calc((100% ) / ${scale})`, transform: `scale(${scale})`, transformOrigin: "top center" }}
           >
-            <PreviewFrame doc={doc} width={width} dark={state.dark} />
+            <PreviewFrame doc={doc} width={width} colorScheme={scheme} />
           </div>
         </div>
         <div className="bg-background/80 text-muted-foreground absolute right-2 bottom-2 rounded px-1.5 py-0.5 font-mono text-[10px]">
@@ -160,9 +169,9 @@ export function EmailPreview({ html, state, onStateChange, className }: { html: 
       </div>
       <Dialog open={fullscreen} onOpenChange={setFullscreen}>
         <DialogContent className="flex h-[92vh] max-w-[96vw] flex-col p-0 sm:max-w-[96vw]">
-          <DialogTitle className="border-b px-4 py-3 text-sm">Preview · {profile.shortLabel} · {width}px</DialogTitle>
+          <DialogTitle className="border-b px-4 py-3 text-sm">Preview · {client?.label ?? "Browser"} · {width}px</DialogTitle>
           <div className="bg-muted/30 flex min-h-0 flex-1 justify-center overflow-auto p-4">
-            <PreviewFrame doc={doc} width={width} dark={state.dark} className="shadow-xl" />
+            <PreviewFrame doc={doc} width={width} colorScheme={scheme} className="shadow-xl" />
           </div>
         </DialogContent>
       </Dialog>

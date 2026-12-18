@@ -33,8 +33,8 @@ export interface StudioProject {
   updated_at: string;
 }
 
-function hasAmpscript(html: string) {
-  return /%%\[|%%=/.test(html);
+function hasMergeTags(html: string) {
+  return /\{\{|\{%|\*\|/.test(html);
 }
 
 export function StudioWorkspace({ project, prefs, aiConfigured = false, library }: { project: StudioProject; aiConfigured?: boolean; library: StudioLibraryData; prefs: Pick<PreferencesRow, "editor_font_size" | "editor_word_wrap" | "editor_minimap" | "autosave" | "default_viewport"> }) {
@@ -56,7 +56,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
   const [dragging, setDragging] = React.useState(false);
   const [formatting, setFormatting] = React.useState(false);
   const fileInput = React.useRef<HTMLInputElement>(null);
-  const language = React.useMemo(() => (hasAmpscript(project.html) ? "html-ampscript" : "html"), [project.html]);
+  const language = React.useMemo(() => (hasMergeTags(project.html) ? "html-merge" : "html"), [project.html]);
 
   const { status, onChange: trackChange, persist } = useProjectSave(project.id, project.html, prefs.autosave);
 
@@ -238,7 +238,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
 
       {/* Status bar */}
       <div className="text-muted-foreground flex items-center gap-3 border-t px-3 py-1 font-mono text-[10px]">
-        <span>{language === "html-ampscript" ? "HTML + AMPscript" : "HTML"}</span>
+        <span>{language === "html-merge" ? "HTML + merge tags" : "HTML"}</span>
         <span>{lines} lines</span>
         <span className={cn(bytes > GMAIL_CLIP_BYTES && "text-warning")}>{formatBytes(bytes)}{bytes > GMAIL_CLIP_BYTES ? " · over Gmail’s 102 KB clip limit" : ""}</span>
         {status.version ? <span>v{status.version}</span> : null}

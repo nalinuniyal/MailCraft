@@ -16,7 +16,7 @@ export function wrapFragment(html: string) {
  * sanitizer and CSP as the studio preview; the frame gets no permissions at all.
  */
 export function HtmlThumb({ html, width = 600, height = 760, scale = 0.42, className, title = "Preview", interactive = false }: { html: string; width?: number; height?: number; scale?: number; className?: string; title?: string; interactive?: boolean }) {
-  const doc = React.useMemo(() => buildPreviewDocument(html, { profile: "none", dark: "off", blockRemoteImages: false }).doc, [html]);
+  const doc = React.useMemo(() => buildPreviewDocument(html, { client: "none", dark: false, blockRemoteImages: false }).doc, [html]);
   const ref = React.useRef<HTMLDivElement>(null);
   const [visible, setVisible] = React.useState(false);
   React.useEffect(() => {

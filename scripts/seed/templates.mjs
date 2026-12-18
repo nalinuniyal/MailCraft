@@ -22,7 +22,7 @@ export const TEMPLATES = [
     description: "Single-column welcome email with hero, three getting-started steps and a bulletproof CTA.",
     html: shell({ title: "Welcome to Northwind", preheader: "Your account is ready. Here's how to get started in three steps.", body: [
       header({}),
-      hero({ title: "Welcome aboard, %%FirstName%%", text: "Your Northwind account is ready. Here are three quick steps to get the most out of it in your first week.", img: img(600, 260, "Welcome"), alt: "Illustration of a team getting started", cta: { label: "Open your dashboard", href: "https://example.com/dashboard" } }),
+      hero({ title: "Welcome aboard, {{ first_name | default: &quot;there&quot; }}", text: "Your Northwind account is ready. Here are three quick steps to get the most out of it in your first week.", img: img(600, 260, "Welcome"), alt: "Illustration of a team getting started", cta: { label: "Open your dashboard", href: "https://example.com/dashboard" } }),
       divider(),
       spacer(28),
       text({ html: `<h2 class="dm-text" style="margin:0 0 12px; font-size:20px; line-height:28px; color:#111827;">Get started</h2>
@@ -128,11 +128,11 @@ export const TEMPLATES = [
     ].join("\n") }),
   },
   {
-    slug: "abandoned-cart", category: "abandoned-cart", name: "Abandoned cart reminder", tags: ["ecommerce", "cart", "ampscript"],
-    description: "Cart reminder with item row and AMPscript personalization fallback.",
-    html: shell({ title: "You left something behind", preheader: "Your cart is saved. Complete your order before items sell out.", pre: `%%[\n    VAR @firstName\n    SET @firstName = AttributeValue("FirstName")\n    IF Empty(@firstName) THEN SET @firstName = "there" ENDIF\n  ]%%`, body: [
+    slug: "abandoned-cart", category: "abandoned-cart", name: "Abandoned cart reminder", tags: ["ecommerce", "cart", "personalization"],
+    description: "Cart reminder with an item row and a merge-tag greeting with a fallback.",
+    html: shell({ title: "You left something behind", preheader: "Your cart is saved. Complete your order before items sell out.", body: [
       header({ brand: "Fernhill", color: "#111827" }),
-      hero({ title: "Still thinking it over, %%=v(@firstName)=%%?", text: "We saved your cart. Items in your size are selling fast." }),
+      hero({ title: "Still thinking it over, {{ first_name | default: &quot;there&quot; }}?", text: "We saved your cart. Items in your size are selling fast." }),
       text({ html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
                 <td width="120" valign="top" style="padding:0 16px 0 0;"><img src="${img(120, 120, "Item", "f3f4f6", "374151")}" width="120" alt="Linen overshirt in sage" style="display:block; border-radius:6px;"></td>
                 <td valign="top" style="font-family:${FONT}; font-size:15px; line-height:22px; color:#374151;"><strong class="dm-text" style="color:#111827;">Linen overshirt</strong><br>Sage &middot; Size M<br><strong class="dm-text" style="color:#111827;">$89.00</strong></td>

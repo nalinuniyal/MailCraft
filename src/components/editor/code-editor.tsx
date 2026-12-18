@@ -4,7 +4,7 @@ import Editor, { loader, type OnMount, type BeforeMount } from "@monaco-editor/r
 import type { editor as MonacoEditor, IRange } from "monaco-editor";
 import { useTheme } from "next-themes";
 import { Loader2 } from "lucide-react";
-import { registerEmailLanguages } from "@/lib/sfmc/monaco-languages";
+import { registerEmailLanguages } from "@/lib/editor/monaco-languages";
 
 // Self-hosted Monaco (copied to /public/monaco by scripts/copy-monaco.mjs); no CDN.
 loader.config({ paths: { vs: "/monaco/vs" } });
@@ -120,27 +120,23 @@ export const CodeEditor = React.forwardRef<CodeEditorHandle, Props>(function Cod
 
   const beforeMount: BeforeMount = (monaco) => {
     registerEmailLanguages(monaco);
-    monaco.editor.defineTheme("mailcraft-dark", {
+    monaco.editor.defineTheme("sendable-dark", {
       base: "vs-dark",
       inherit: true,
       rules: [
-        { token: "ampscript.delimiter", foreground: "f0a35e", fontStyle: "bold" },
-        { token: "ampscript.function", foreground: "c792ea" },
-        { token: "ampscript.variable", foreground: "82aaff" },
-        { token: "ampscript.personalization", foreground: "ffcb6b" },
+        { token: "merge.tag", foreground: "5eead4", fontStyle: "bold" },
+        { token: "merge.logic", foreground: "fbbf24" },
       ],
-      colors: { "editor.background": "#16171f", "editorGutter.background": "#16171f", "editor.lineHighlightBackground": "#1f2130", "editorLineNumber.foreground": "#4b4f66" },
+      colors: { "editor.background": "#14171c", "editorGutter.background": "#14171c", "editor.lineHighlightBackground": "#1c2128", "editorLineNumber.foreground": "#4a5260" },
     });
-    monaco.editor.defineTheme("mailcraft-light", {
+    monaco.editor.defineTheme("sendable-light", {
       base: "vs",
       inherit: true,
       rules: [
-        { token: "ampscript.delimiter", foreground: "b35c00", fontStyle: "bold" },
-        { token: "ampscript.function", foreground: "7c3aed" },
-        { token: "ampscript.variable", foreground: "1d4ed8" },
-        { token: "ampscript.personalization", foreground: "a16207" },
+        { token: "merge.tag", foreground: "0f766e", fontStyle: "bold" },
+        { token: "merge.logic", foreground: "b45309" },
       ],
-      colors: {},
+      colors: { "editor.background": "#fdfdfb", "editorGutter.background": "#fdfdfb", "editor.lineHighlightBackground": "#f3f4ef" },
     });
   };
 
@@ -184,7 +180,7 @@ export const CodeEditor = React.forwardRef<CodeEditorHandle, Props>(function Cod
       <Editor
         defaultValue={value}
         language={language}
-        theme={resolvedTheme === "light" ? "mailcraft-light" : "mailcraft-dark"}
+        theme={resolvedTheme === "light" ? "sendable-light" : "sendable-dark"}
         beforeMount={beforeMount}
         onMount={onMount}
         onChange={(v) => onChange?.(v ?? "")}

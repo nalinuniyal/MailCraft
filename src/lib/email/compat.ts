@@ -67,7 +67,7 @@ const FUNCTION_SLUGS: Record<string, string> = {
   rgb: "css-rgb", rgba: "css-rgba", var: "css-variables", oklch: "css-modern-color", oklab: "css-modern-color", lab: "css-modern-color", lch: "css-modern-color", "color-mix": "css-modern-color", hwb: "css-modern-color",
 };
 
-function propertySlug(prop: string): string | null {
+export function propertySlug(prop: string): string | null {
   if (prop.startsWith("--")) return "css-variables";
   const p = prop.replace(/^-(webkit|moz|ms|o)-/, "");
   if (PROP_ALIASES[p]) return PROP_ALIASES[p];

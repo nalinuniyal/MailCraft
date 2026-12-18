@@ -26,7 +26,7 @@ export interface QaReport {
 }
 
 const SECTION_CATS: Record<QaSection["key"], IssueCategory[]> = {
-  html: ["html", "size", "rendering", "ampscript"],
+  html: ["html", "size", "rendering", "personalization"],
   css: ["css", "compatibility", "outlook", "gmail", "dark-mode"],
   responsive: ["responsive"],
   accessibility: ["accessibility"],

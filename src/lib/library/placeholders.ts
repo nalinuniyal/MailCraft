@@ -23,7 +23,7 @@ export function parsePlaceholders(html: string): Placeholder[] {
   return [...seen.values()];
 }
 
-/** Escapes text for use inside HTML text or a quoted attribute. AMPscript %%..%% is kept. */
+/** Escapes text for use inside HTML text or a quoted attribute. */
 export function escapeHtmlValue(value: string) {
   return value.replace(/&(?!(?:[a-z]+|#\d+|#x[0-9a-f]+);)/gi, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

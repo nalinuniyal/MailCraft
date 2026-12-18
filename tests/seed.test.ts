@@ -44,50 +44,39 @@ describe("component placeholders", () => {
     expect(out).toContain("&lt;script&gt;x&lt;/script&gt; &amp; &quot;more&quot;");
     expect(out).not.toContain("{{");
   });
-  it("keeps AMPscript personalization strings intact", () => {
-    expect(fillPlaceholders(`<a href="{{u|x}}">`, { u: "%%unsub_center_url%%" })).toBe('<a href="%%unsub_center_url%%">');
-  });
 });
 
-import { lintAmpscript } from "@/lib/sfmc/lint";
-import { renderSubscriberPreview } from "@/lib/sfmc/preview";
+import { lintMergeTags, renderMergePreview, findMergeTags } from "@/lib/personalize/merge-tags";
+import { PERSONALIZATION_SNIPPETS } from "@/lib/personalize/snippets";
 import { validateEmail as validate } from "@/lib/email/validate";
 
-describe("AMPscript lint", () => {
-  const ids = (s: string) => lintAmpscript(s).map((i) => i.ruleId);
-  it("accepts well-formed AMPscript", () => {
-    expect(ids(`%%[ VAR @a, @b SET @a = AttributeValue("FirstName") IF Empty(@a) THEN SET @a = "there" ENDIF SET @b = Concat("Hi ", @a) ]%%<p>%%=v(@b)=%%</p>`)).toEqual([]);
+describe("merge tags", () => {
+  const ids = (s: string) => lintMergeTags(s).map((i) => i.ruleId);
+  it("finds brace and pipe tags with fallbacks", () => {
+    const tags = findMergeTags(`Hi {{ first_name | default: "there" }} *|FNAME|* {{company}}`);
+    expect(tags.map((t) => [t.name, t.fallback ?? null])).toEqual([["first_name", "there"], ["FNAME", null], ["company", null]]);
   });
-  it("flags unclosed blocks, curly quotes, unbalanced IF and unknown functions", () => {
-    expect(ids(`%%[ SET @a = “x” ]%%`)).toContain("ampscript-smart-quotes");
-    expect(ids(`%%[ IF @x == 1 THEN SET @y = 2 ]%%`)).toContain("ampscript-unbalanced");
-    expect(ids(`%%[ SET @y = AtributeValue("x") ]%%`)).toContain("ampscript-unknown-function");
-    expect(ids(`<p>%%= v(@missing) =%%</p>`)).toContain("ampscript-unset-variable");
-    expect(ids(`%%[ SET @a = 1 `)).toEqual(["ampscript-unclosed"]);
+  it("fills from sample data, uses fallbacks, escapes values and leaves logic alone", () => {
+    const r = renderMergePreview(`<p>Hi {{ first_name | default: "there" }}, {{ company }} {{ city }}</p>{% if x %}y{% endif %}`, { company: "A <b>", city: "" });
+    expect(r.html).toBe(`<p>Hi there, A &lt;b&gt; {{ city }}</p>{% if x %}y{% endif %}`);
+    expect(r.usedFallback).toEqual(["first_name"]);
+    expect(r.missing).toEqual(["city"]);
+    expect(r.logicTags).toBe(2);
+  });
+  it("flags unclosed tags, curly quotes, missing fallbacks and unbalanced blocks", () => {
+    expect(ids(`<p>{{ first_name </p>`)).toContain("merge-tag-unclosed");
+    expect(ids(`{{ x | default: “y” }}`)).toContain("merge-tag-smart-quotes");
+    expect(ids(`Hi {{ first_name }}`)).toContain("merge-tag-no-fallback");
+    expect(ids(`{% if a %}x`)).toContain("merge-logic-unbalanced");
+    expect(ids(`{{#if a}}x`)).toContain("merge-logic-unbalanced");
   });
   it("reports correct line numbers", () => {
-    const issue = lintAmpscript(`<p>a</p>\n<p>b</p>\n%%[ SET @y = Nope(1) ]%%`)[0];
-    expect(issue.line).toBe(3);
+    expect(lintMergeTags(`<p>a</p>\n<p>b</p>\n<p>{{ name </p>`)[0].line).toBe(3);
   });
-  it("is part of email validation when AMPscript is present", () => {
-    expect(validate(`<!DOCTYPE html><html lang="en"><head><title>x</title></head><body>%%[ IF 1 ]%%</body></html>`).some((i) => i.category === "ampscript")).toBe(true);
+  it("is part of email validation", () => {
+    expect(validate(`<!DOCTYPE html><html lang="en"><head><title>x</title></head><body>{% if a %}</body></html>`).some((i) => i.category === "personalization")).toBe(true);
   });
-});
-
-describe("subscriber preview", () => {
-  it("substitutes personalization strings and simple variables but does not execute logic", () => {
-    const src = `%%[ SET @first = AttributeValue("FirstName") IF Empty(@first) THEN SET @first = "there" ENDIF ]%%<p>Hi %%=v(@first)=%%, %%LastName%% <a href="%%unsub_center_url%%">x</a> %%=Format(Now(),"d")=%% %%Unknown%%</p>`;
-    const r = renderSubscriberPreview(src, { FirstName: "Sam <b>", LastName: "Lee", unsub_center_url: "https://u" });
-    expect(r.html).toBe(`<p>Hi Sam &lt;b&gt;, Lee <a href="https://u">x</a> [AMPscript: Format(Now(),&quot;d&quot;)] %%Unknown%%</p>`);
-    expect(r.removedBlocks).toBe(1);
-    expect(r.unresolved).toEqual([`Format(Now(),"d")`]);
-    expect(r.missingFields).toContain("Unknown");
-  });
-});
-
-import { AMPSCRIPT_SNIPPETS } from "@/lib/sfmc/snippets";
-describe("AMPscript snippets", () => {
-  it.each(AMPSCRIPT_SNIPPETS.map((s) => [s.id, s.code] as const))("%s passes the linter", (_id, code) => {
-    expect(lintAmpscript(code).map((i) => `${i.ruleId}: ${i.title}`)).toEqual([]);
+  it.each(PERSONALIZATION_SNIPPETS.map((s) => [s.id, s.code] as const))("snippet %s passes the linter", (_id, code) => {
+    expect(lintMergeTags(code).filter((i) => i.severity !== "low").map((i) => i.ruleId)).toEqual([]);
   });
 });

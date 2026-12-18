@@ -156,7 +156,7 @@ ${[1, 2, 3].map((n) => `    <!--[if mso]><td width="173" valign="top"><![endif]-
   <td align="center" style="padding:32px 40px; font-family:${FONT}; font-size:12px; line-height:18px; color:#6b7280;">
     <p style="margin:0 0 8px;">{{company|Northwind Inc.}} &middot; {{address|123 Market Street, San Francisco, CA 94105}}</p>
     <p style="margin:0;">{{reason|You're receiving this because you signed up at example.com.}}<br>
-      <a href="{{unsubscribe_url|%%unsub_center_url%%}}" style="color:#6b7280; text-decoration:underline;">Unsubscribe</a> &middot; <a href="{{preferences_url|%%profile_center_url%%}}" style="color:#6b7280; text-decoration:underline;">Preferences</a></p>
+      <a href="{{unsubscribe_url|https://example.com/unsubscribe}}" style="color:#6b7280; text-decoration:underline;">Unsubscribe</a> &middot; <a href="{{preferences_url|https://example.com/preferences}}" style="color:#6b7280; text-decoration:underline;">Preferences</a></p>
   </td>
 </tr>` },
   { slug: "preheader", kind: "head", name: "Hidden preheader", tags: ["preheader", "inbox"],
