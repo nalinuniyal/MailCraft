@@ -51,3 +51,34 @@ describe("client simulation", () => {
     expect(buildPreviewDocument("<p>x</p>", { client: "none", dark: false, blockRemoteImages: false }).darkApplied).toBe("none");
   });
 });
+
+import { lintDeliverability } from "@/lib/email/deliverability";
+import { checkContrast, contrastRatio } from "@/lib/email/contrast";
+
+describe("deliverability signals", () => {
+  const ids = (html: string, meta = {}) => lintDeliverability(html, meta).map((i) => i.ruleId);
+  it("flags missing unsubscribe, image-heavy mail, shorteners and IP links", () => {
+    const r = ids(`<img src="https://x/a.png"><a href="https://bit.ly/x">a</a><a href="http://10.0.0.1/x">b</a>`);
+    expect(r).toEqual(expect.arrayContaining(["no-unsubscribe", "image-heavy", "link-shortener", "link-ip"]));
+  });
+  it("checks the subject line", () => {
+    expect(ids(`<a href="https://x.com/unsubscribe">Unsubscribe</a>`, { subject: "FREE OFFER FOR YOU!!!" })).toEqual(expect.arrayContaining(["subject-caps", "subject-punctuation"]));
+  });
+  it("catches link text that shows a different address", () => {
+    expect(ids(`<a href="https://evil.example/x">https://bank.example</a> unsubscribe`)).toContain("link-text-mismatch");
+  });
+  it("stays quiet for a clean email", () => {
+    const text = "Hello there. ".repeat(40);
+    expect(ids(`<div style="display:none">Preview text for this email</div><p>${text}</p><a href="https://example.com/unsubscribe">Unsubscribe</a>`, { subject: "Your March update" })).toEqual([]);
+  });
+});
+
+describe("contrast", () => {
+  it("computes WCAG ratios", () => {
+    expect(contrastRatio([0, 0, 0], [255, 255, 255])).toBeCloseTo(21, 0);
+  });
+  it("flags light grey text on white, using the nearest background", () => {
+    expect(checkContrast(`<table bgcolor="#ffffff"><tr><td><p style="color:#bbbbbb">x</p></td></tr></table>`).map((i) => i.ruleId)).toEqual(["low-contrast"]);
+    expect(checkContrast(`<td style="background-color:#111111"><p style="color:#eeeeee">x</p></td>`)).toEqual([]);
+  });
+});

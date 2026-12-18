@@ -7,7 +7,7 @@ import type { Patch } from "./patches";
  * shown or stored. */
 
 const SEVERITY = ["critical", "high", "medium", "low"] as const;
-const CATEGORY = ["html", "css", "responsive", "accessibility", "images", "links", "outlook", "gmail", "size", "compatibility", "dark-mode", "personalization", "rendering"] as const;
+const CATEGORY = ["html", "css", "responsive", "accessibility", "images", "links", "outlook", "gmail", "size", "compatibility", "dark-mode", "personalization", "rendering", "deliverability"] as const;
 
 export const PatchSchema = z.object({
   description: z.string().max(500),

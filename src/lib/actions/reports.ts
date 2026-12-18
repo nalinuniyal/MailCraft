@@ -5,6 +5,7 @@ import { createClient, requireUser } from "@/lib/supabase/server";
 import { validateEmail } from "@/lib/email/validate";
 import { analyzeCompatibility } from "@/lib/email/compat";
 import { buildQaReport, type QaReport } from "@/lib/email/qa";
+import { lintDeliverability } from "@/lib/email/deliverability";
 import { logActivity } from "@/lib/activity";
 import { MAX_HTML_BYTES } from "@/lib/email/limits";
 import { consumeRateLimit, envInt } from "@/lib/rate-limit";
@@ -31,11 +32,13 @@ export async function createQaReport(input: z.input<typeof Input>): Promise<{ ok
   if (!limit.allowed) return { ok: false, error: "Report limit reached for this hour. Try again later." };
 
   let projectName = "Ad-hoc email";
+  let meta: { subject?: string | null; preheader?: string | null } = {};
   let versionId: string | null = null;
   if (projectId) {
-    const { data: p } = await supabase.from("projects").select("name").eq("id", projectId).maybeSingle();
+    const { data: p } = await supabase.from("projects").select("name, subject, preheader").eq("id", projectId).maybeSingle();
     if (!p) return { ok: false, error: "Project not found" };
     projectName = p.name;
+    meta = { subject: p.subject, preheader: p.preheader };
     const { data: v } = await supabase.from("email_versions").select("id, html").eq("project_id", projectId).order("version_number", { ascending: false }).limit(1).maybeSingle();
     if (v && v.html === html) versionId = v.id;
   }
@@ -55,6 +58,7 @@ export async function createQaReport(input: z.input<typeof Input>): Promise<{ ok
     compat: analyzeCompatibility(html),
     links: links ?? null,
     ai,
+    extra: lintDeliverability(html, meta),
   });
 
   const { data, error } = await supabase

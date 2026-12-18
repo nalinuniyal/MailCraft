@@ -118,7 +118,7 @@ export const TEMPLATES = [
     description: "Event invite with date/time block, speaker pair and add-to-calendar link.",
     html: shell({ title: "You're invited: Email in 2027", preheader: "Live webinar on 3 December. Save your seat.", bg: "#0f172a", dark: false, body: [
       header({ brand: "Northwind Live", color: "#ffffff", bg: "#0f172a" }).replace("border-bottom:1px solid #eceef3;", "border-bottom:1px solid #1e293b;"),
-      hero({ title: "<span style=\"color:#ffffff;\">Email in 2027: what changes</span>", text: "<span style=\"color:#cbd5e1;\">A live session on accessibility rules, new client support and AI-assisted workflows.</span>", bg: "#0f172a", cta: { label: "Save my seat", href: "https://example.com/register" }, color: "#38bdf8" }),
+      hero({ title: "<span style=\"color:#ffffff;\">Email in 2027: what changes</span>", text: "<span style=\"color:#cbd5e1;\">A live session on accessibility rules, new client support and AI-assisted workflows.</span>", bg: "#0f172a", cta: { label: "Save my seat", href: "https://example.com/register" }, color: "#0369a1" }),
       text({ bg: "#0f172a", html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:16px; background-color:#1e293b; border-radius:8px; font-family:${FONT}; color:#e2e8f0; font-size:15px; line-height:24px;">
                 <strong>Wednesday, 3 December 2026</strong><br>17:00–18:00 GMT &middot; Online<br>
                 <a href="https://example.com/event.ics" style="color:#38bdf8;">Add to calendar</a>

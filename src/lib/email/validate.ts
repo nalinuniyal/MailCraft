@@ -3,6 +3,7 @@ import { GMAIL_CLIP_BYTES } from "./limits";
 import type { Issue, IssueCategory, Severity } from "./types";
 import { byteLength } from "@/lib/utils";
 import { lintMergeTags } from "@/lib/personalize/merge-tags";
+import { checkContrast } from "./contrast";
 
 type Draft = Omit<Issue, "id" | "source" | "snippet"> & { snippet?: string };
 
@@ -44,6 +45,7 @@ export function validateEmail(source: string): Issue[] {
   checkAccessibility(scan, add);
   checkClientSpecific(scan, add, source);
   for (const d of lintMergeTags(source)) add(d);
+  for (const c of checkContrast(source)) add({ ruleId: c.ruleId, category: c.category, severity: c.severity, title: c.title, line: c.line, description: c.description, whyItMatters: c.whyItMatters, recommendation: c.recommendation });
 
   const seen = new Set<string>();
   const out: Issue[] = [];

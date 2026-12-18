@@ -3,7 +3,7 @@ export const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
 export const SEVERITY_WEIGHT: Record<Severity, number> = { critical: 15, high: 7, medium: 3, low: 1 };
 
 export type IssueCategory =
-  | "html" | "css" | "responsive" | "accessibility" | "images" | "links" | "outlook" | "gmail" | "size" | "compatibility" | "dark-mode" | "personalization" | "rendering";
+  | "html" | "css" | "responsive" | "accessibility" | "images" | "links" | "outlook" | "gmail" | "size" | "compatibility" | "dark-mode" | "personalization" | "rendering" | "deliverability";
 
 export interface Issue {
   id: string;

@@ -81,7 +81,7 @@ insert into public.email_templates (id, user_id, category_id, name, description,
           </tr>
           <tr>
             <td class="px dm-card" style="padding:40px 40px 32px; background-color:#ffffff; font-family:Arial, Helvetica, sans-serif;">
-              <h1 class="h1-m dm-text" style="margin:0 0 16px; font-size:30px; line-height:38px; color:#111827; font-weight:bold;">Welcome aboard, %%FirstName%%</h1>
+              <h1 class="h1-m dm-text" style="margin:0 0 16px; font-size:30px; line-height:38px; color:#111827; font-weight:bold;">Welcome aboard, {{ first_name | default: &quot;there&quot; }}</h1>
               <p class="dm-muted" style="margin:0 0 28px; font-size:16px; line-height:26px; color:#4b5563;">Your Northwind account is ready. Here are three quick steps to get the most out of it in your first week.</p>
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
@@ -872,15 +872,15 @@ insert into public.email_templates (id, user_id, category_id, name, description,
               <p class="dm-muted" style="margin:0 0 28px; font-size:16px; line-height:26px; color:#4b5563;"><span style="color:#cbd5e1;">A live session on accessibility rules, new client support and AI-assisted workflows.</span></p>
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td align="center" bgcolor="#38bdf8" style="border-radius:6px;">
+                  <td align="center" bgcolor="#0369a1" style="border-radius:6px;">
                     <!--[if mso]>
-                    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="https://example.com/register" style="height:48px; v-text-anchor:middle; width:220px;" arcsize="13%" stroke="f" fillcolor="#38bdf8">
+                    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="https://example.com/register" style="height:48px; v-text-anchor:middle; width:220px;" arcsize="13%" stroke="f" fillcolor="#0369a1">
                       <w:anchorlock/>
                       <center style="color:#ffffff; font-family:Arial, Helvetica, sans-serif; font-size:16px; font-weight:bold;">Save my seat</center>
                     </v:roundrect>
                     <![endif]-->
                     <!--[if !mso]><!-->
-                    <a href="https://example.com/register" style="display:inline-block; padding:14px 28px; font-family:Arial, Helvetica, sans-serif; font-size:16px; line-height:20px; font-weight:bold; color:#ffffff; text-decoration:none; border-radius:6px; background-color:#38bdf8;">Save my seat</a>
+                    <a href="https://example.com/register" style="display:inline-block; padding:14px 28px; font-family:Arial, Helvetica, sans-serif; font-size:16px; line-height:20px; font-weight:bold; color:#ffffff; text-decoration:none; border-radius:6px; background-color:#0369a1;">Save my seat</a>
                     <!--<![endif]-->
                   </td>
                 </tr>
@@ -943,7 +943,7 @@ insert into public.email_templates (id, user_id, category_id, name, description,
 $mc$, array['event', 'webinar', 'calendar']::text[], true)
   on conflict (id) do update set category_id = excluded.category_id, name = excluded.name, description = excluded.description, html = excluded.html, tags = excluded.tags;
 insert into public.email_templates (id, user_id, category_id, name, description, html, tags, is_system)
-  values ('901ec22b-50fc-5a86-9515-2542043ef8db', null, (select id from public.template_categories where slug = 'abandoned-cart'), 'Abandoned cart reminder', 'Cart reminder with item row and AMPscript personalization fallback.', $mc$<!DOCTYPE html>
+  values ('901ec22b-50fc-5a86-9515-2542043ef8db', null, (select id from public.template_categories where slug = 'abandoned-cart'), 'Abandoned cart reminder', 'Cart reminder with an item row and a merge-tag greeting with a fallback.', $mc$<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
   <meta charset="utf-8">
@@ -980,11 +980,6 @@ insert into public.email_templates (id, user_id, category_id, name, description,
   </style>
 </head>
 <body class="dm-bg" style="margin:0; padding:0; background-color:#f4f4f7;">
-  %%[
-    VAR @firstName
-    SET @firstName = AttributeValue("FirstName")
-    IF Empty(@firstName) THEN SET @firstName = "there" ENDIF
-  ]%%
   <div style="display:none; max-height:0; max-width:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#f4f4f7;">Your cart is saved. Complete your order before items sell out.&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="dm-bg" style="background-color:#f4f4f7;">
     <tr>
@@ -998,7 +993,7 @@ insert into public.email_templates (id, user_id, category_id, name, description,
           </tr>
           <tr>
             <td class="px dm-card" style="padding:40px 40px 32px; background-color:#ffffff; font-family:Arial, Helvetica, sans-serif;">
-              <h1 class="h1-m dm-text" style="margin:0 0 16px; font-size:30px; line-height:38px; color:#111827; font-weight:bold;">Still thinking it over, %%=v(@firstName)=%%?</h1>
+              <h1 class="h1-m dm-text" style="margin:0 0 16px; font-size:30px; line-height:38px; color:#111827; font-weight:bold;">Still thinking it over, {{ first_name | default: &quot;there&quot; }}?</h1>
               <p class="dm-muted" style="margin:0 0 0px; font-size:16px; line-height:26px; color:#4b5563;">We saved your cart. Items in your size are selling fast.</p>
             </td>
           </tr>
@@ -1043,7 +1038,7 @@ insert into public.email_templates (id, user_id, category_id, name, description,
   </table>
 </body>
 </html>
-$mc$, array['ecommerce', 'cart', 'ampscript']::text[], true)
+$mc$, array['ecommerce', 'cart', 'personalization']::text[], true)
   on conflict (id) do update set category_id = excluded.category_id, name = excluded.name, description = excluded.description, html = excluded.html, tags = excluded.tags;
 insert into public.email_templates (id, user_id, category_id, name, description, html, tags, is_system)
   values ('40f1a82c-257e-55a5-a663-6409ca4accfe', null, (select id from public.template_categories where slug = 're-engagement'), 'Win-back – we miss you', 'Re-engagement email with a simple choice: stay subscribed or update preferences.', $mc$<!DOCTYPE html>
@@ -1470,7 +1465,7 @@ insert into public.saved_components (id, user_id, kind, name, description, html,
   <td align="center" style="padding:32px 40px; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; color:#6b7280;">
     <p style="margin:0 0 8px;">{{company|Northwind Inc.}} &middot; {{address|123 Market Street, San Francisco, CA 94105}}</p>
     <p style="margin:0;">{{reason|You're receiving this because you signed up at example.com.}}<br>
-      <a href="{{unsubscribe_url|%%unsub_center_url%%}}" style="color:#6b7280; text-decoration:underline;">Unsubscribe</a> &middot; <a href="{{preferences_url|%%profile_center_url%%}}" style="color:#6b7280; text-decoration:underline;">Preferences</a></p>
+      <a href="{{unsubscribe_url|https://example.com/unsubscribe}}" style="color:#6b7280; text-decoration:underline;">Unsubscribe</a> &middot; <a href="{{preferences_url|https://example.com/preferences}}" style="color:#6b7280; text-decoration:underline;">Preferences</a></p>
   </td>
 </tr>$mc$, array['footer', 'compliance', 'unsubscribe']::text[], true)
   on conflict (id) do update set kind = excluded.kind, name = excluded.name, description = excluded.description, html = excluded.html, tags = excluded.tags;

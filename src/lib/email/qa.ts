@@ -3,7 +3,7 @@ import type { LinkStatus } from "./link-check-types";
 import { countIssues, scoreIssues, type Issue, type IssueCategory, type IssueCounts } from "./types";
 
 export interface QaSection {
-  key: "html" | "css" | "responsive" | "accessibility" | "images" | "links" | "ai";
+  key: "html" | "css" | "responsive" | "accessibility" | "images" | "links" | "deliverability" | "ai";
   title: string;
   status: "pass" | "warn" | "fail" | "not-run";
   summary: string;
@@ -32,10 +32,11 @@ const SECTION_CATS: Record<QaSection["key"], IssueCategory[]> = {
   accessibility: ["accessibility"],
   images: ["images"],
   links: ["links"],
+  deliverability: ["deliverability"],
   ai: [],
 };
 const SECTION_TITLES: Record<QaSection["key"], string> = {
-  html: "HTML validation", css: "CSS compatibility", responsive: "Responsiveness", accessibility: "Accessibility", images: "Image checks", links: "Link checks", ai: "AI analysis",
+  html: "HTML validation", css: "CSS compatibility", responsive: "Responsiveness", accessibility: "Accessibility", images: "Image checks", links: "Link checks", deliverability: "Spam & deliverability signals", ai: "AI analysis",
 };
 
 export function linkIssues(results: LinkStatus[]): Issue[] {
@@ -60,8 +61,10 @@ export function buildQaReport(input: {
   compat: CompatibilityResult;
   links: LinkStatus[] | null;
   ai: { model: string; summary: string; issues: Issue[]; reportId: string } | null;
+  /** Deliverability signals and extra checks (contrast), already computed. */
+  extra?: Issue[];
 }): QaReport {
-  const issues: Issue[] = [...input.validation, ...input.compat.issues, ...(input.links ? linkIssues(input.links) : []), ...(input.ai?.issues ?? [])];
+  const issues: Issue[] = [...input.validation, ...(input.extra ?? []), ...input.compat.issues, ...(input.links ? linkIssues(input.links) : []), ...(input.ai?.issues ?? [])];
   const sections: QaSection[] = (Object.keys(SECTION_TITLES) as QaSection["key"][]).map((key) => {
     const own = key === "ai" ? input.ai?.issues ?? [] : issues.filter((i) => i.source !== "ai" && SECTION_CATS[key].includes(i.category));
     const counts = countIssues(own);
@@ -117,6 +120,8 @@ function buildSuggestions(issues: Issue[], compat: CompatibilityResult): string[
   if (compat.features.some((f) => f.slug === "css-display-flex" || f.slug === "css-display-grid")) s.push("Replace flexbox/grid layout with tables for consistent rendering across Outlook and older clients.");
   if (ids.has("table-role")) s.push("Add role=\"presentation\" to layout tables to improve screen-reader output.");
   if (!s.length && issues.length) s.push("Work through the outstanding issues from Critical to Low, then re-run this report.");
-  if (!issues.length) s.push("No automated issues found. Test in real clients (e.g. Litmus / Email on Acid) before sending.");
+  if (ids.has("no-unsubscribe")) s.push("Add a visible unsubscribe link: bulk senders to Gmail and Yahoo must include one.");
+  if (ids.has("low-contrast")) s.push("Raise text contrast to at least 4.5:1 so everyone can read it.");
+  if (!issues.length) s.push("No automated issues found. Send a test to your team's real inboxes for final sign-off.");
   return s;
 }
