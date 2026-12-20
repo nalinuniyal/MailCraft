@@ -28,9 +28,15 @@
 
 **Testing suite (`/test/[id]`):** preview grid across clients (light/dark, images off, sample merge data), subject and preview-text inbox view, "Prepare for send" (validation, CSS support, links, spam signals, contrast, optional AI review, readiness checklist, QA report), code tools (CSS inliner, minifier, plain text) and SMTP test sends.
 
+**Visual builder:** `src/lib/builder/` holds the design model (`types.ts`: settings + a flat list of blocks), defaults and presets (`blocks.ts`) and the renderer (`render.ts`). The canvas renders each block with the same `renderBlock` used for the final HTML, so what you edit is what you send. Designs are stored in `projects.design` (jsonb) and the rendered HTML in `projects.html`, with a version on each save. Drag and drop uses native HTML5 drag events (`application/x-sendable-new` from the palette, `application/x-sendable-move` for reordering).
+
+**AI features:** `/api/ai/generate` turns a brief into a builder design (compact JSON, so it fits small rate limits and always produces email-safe markup), `/api/ai/subjects` suggests subject lines from the plain text, and the actions panel sends targeted prompts to `/api/ai/assist`. Style notes from the browser are passed as `instructions`. The model comes from `user_preferences.ai_model`, validated against the provider's menu in `lib/ai/provider.ts`.
+
+**Accent colours:** `globals.css` computes primary/ring/accent tokens from `--ah/--ac/--al` variables set per `html[data-accent]`. The choice is kept in a cookie (no flash on load) and in `user_preferences.accent` (syncs across devices).
+
 **Personalization:** generic merge tags (`{{ name | default: "x" }}`, `*|NAME|*`, Liquid/Handlebars logic) with lint rules and a sample-data preview on `/personalize`.
 
-**Salesforce:** per-user connection (client credentials flow, AES-GCM-encrypted secret), send an email as a Classic email template, and Agentforce chat via the Agent API, proxied by `/api/salesforce/agent`.
+**Salesforce:** per-user connection (client credentials flow, AES-GCM-encrypted secret), send an email as a Classic email template with push options and merge-field mapping (`lib/salesforce/merge.ts`, stored in `salesforce_connections.merge_map`), import Classic templates, and Agentforce chat via the Agent API, proxied by `/api/salesforce/agent`.
 
 ## 2. Folder structure
 
@@ -72,8 +78,8 @@ sendable/
 | Table | Key columns | RLS |
 |---|---|---|
 | `profiles` | `id` (= auth.users.id), display_name, avatar_url | owner select/update; row created by trigger on signup |
-| `user_preferences` | user_id PK, theme, editor_font_size, word_wrap, default_viewport, ai_model | owner all |
-| `projects` | id, user_id, name, description, html, subject, preheader, tags, last_opened_at, timestamps | owner all |
+| `user_preferences` | user_id PK, theme, accent, editor_font_size, word_wrap, default_viewport, ai_model | owner all |
+| `projects` | id, user_id, name, description, html, design (jsonb, visual builder), subject, preheader, tags, salesforce_template_id, salesforce_pushed_at, last_opened_at, timestamps | owner all |
 | `email_versions` | id, project_id, user_id, version_number, html, message, source (`manual`/`autosave`/`ai`/`restore`/`upload`/`template`), size_bytes | owner select/insert; immutable (no update) ; project must belong to user |
 | `template_categories` | id, slug, name, description, sort_order | read for all authenticated; seeded |
 | `email_templates` | id, user_id (NULL = system/demo), category_id, name, description, html, tags, is_system | system rows readable by all; own rows full access |

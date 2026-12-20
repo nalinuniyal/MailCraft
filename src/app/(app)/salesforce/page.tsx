@@ -4,6 +4,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ConnectionForm, type ConnectionSummary } from "@/components/salesforce/connection-form";
 import { AgentforceChat } from "@/components/salesforce/agentforce-chat";
 import { isSecretKeyConfigured } from "@/lib/crypto/secret";
+import { MergeMapEditor } from "@/components/salesforce/merge-map-editor";
+import { TemplateImport } from "@/components/salesforce/template-import";
+import { DEFAULT_MERGE_MAP, normalizeMergeMap } from "@/lib/salesforce/merge";
+import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 
 export const metadata: Metadata = { title: "Salesforce" };
 
@@ -27,10 +32,19 @@ export default async function SalesforcePage() {
       </div>
     );
   }
+  // Read separately, so a database without the latest upgrade still shows the page.
+  const mm = data ? await supabase.from("salesforce_connections").select("merge_map").eq("user_id", user.id).maybeSingle() : null;
+  const needsUpgrade = !!mm?.error;
+  const mergeMap = mm?.data?.merge_map ? normalizeMergeMap(mm.data.merge_map) : DEFAULT_MERGE_MAP;
+  const pushedQuery = data ? await supabase.from("projects").select("id, name, salesforce_template_id, salesforce_pushed_at, updated_at").not("salesforce_template_id", "is", null).order("updated_at", { ascending: false }).limit(50) : null;
+  const pushed = pushedQuery?.error
+    ? (await supabase.from("projects").select("id, name, salesforce_template_id, updated_at").not("salesforce_template_id", "is", null).order("updated_at", { ascending: false }).limit(50)).data?.map((p) => ({ ...p, salesforce_pushed_at: null as string | null })) ?? []
+    : pushedQuery?.data ?? [];
+  const instance = data?.my_domain_url ?? "";
   const connection: ConnectionSummary | null = data ? { myDomainUrl: data.my_domain_url, clientId: data.client_id, agentId: data.agent_id, folderId: data.folder_id, orgName: data.org_name, lastVerifiedAt: data.last_verified_at } : null;
   return (
     <div className="mx-auto grid max-w-6xl gap-6 p-4 md:p-6">
-      <PageHeader title="Salesforce" description="Send finished emails to Salesforce as email templates, and chat with your Agentforce agent while you build." />
+      <PageHeader title="Salesforce" description="Send emails to Salesforce as email templates, import existing templates, map merge fields, and chat with your Agentforce agent." />
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <ConnectionForm connection={connection} keyConfigured={isSecretKeyConfigured()} />
@@ -40,6 +54,33 @@ export default async function SalesforcePage() {
             <div className="text-muted-foreground rounded-xl border border-dashed p-6 text-sm">
               {connection ? "Add your Agentforce agent ID above to chat with your agent here and on each email's Test page." : "Once you connect, you can chat with your Agentforce agent here."}
             </div>
+          )}
+          {connection && (
+            <>
+              <TemplateImport />
+              <MergeMapEditor initial={mergeMap} needsUpgrade={needsUpgrade} />
+              <section className="bg-card space-y-3 rounded-xl border p-5" data-testid="sf-pushed">
+                <div>
+                  <h2 className="font-semibold">Emails in Salesforce</h2>
+                  <p className="text-muted-foreground text-sm">Emails you sent to Salesforce or imported from it. Sending one again updates its template.</p>
+                </div>
+                {pushed.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">None yet. Use <strong>Send to Salesforce</strong> in the editor or on an email&apos;s Test page.</p>
+                ) : (
+                  <ul className="divide-y rounded-lg border">
+                    {pushed.map((p) => (
+                      <li key={p.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                        <div className="min-w-0">
+                          <Link href={`/studio/${p.id}`} className="truncate font-medium hover:underline">{p.name}</Link>
+                          <p className="text-muted-foreground text-xs">{p.salesforce_pushed_at ? `Sent ${new Date(p.salesforce_pushed_at).toLocaleString()}` : "Linked to a Salesforce template"}</p>
+                        </div>
+                        <a href={`${instance}/${p.salesforce_template_id}`} target="_blank" rel="noreferrer" className="text-primary inline-flex shrink-0 items-center gap-1 text-xs hover:underline">Open in Salesforce <ExternalLink className="size-3" /></a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
           )}
         </div>
         <aside className="bg-card h-fit rounded-xl border p-5">

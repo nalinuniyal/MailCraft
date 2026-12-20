@@ -10,3 +10,7 @@ alter table public.user_preferences add column if not exists accent text not nul
 
 -- Remember which Salesforce emails were pushed, and when.
 alter table public.projects add column if not exists salesforce_pushed_at timestamptz;
+
+-- How generic merge tags ({{ first_name }}) map to Salesforce merge fields ({!Contact.FirstName}). Null = defaults.
+alter table public.salesforce_connections add column if not exists merge_map jsonb
+  check (merge_map is null or (jsonb_typeof(merge_map) = 'array' and octet_length(merge_map::text) <= 20000));

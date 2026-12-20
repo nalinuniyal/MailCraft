@@ -13,6 +13,9 @@ import type { Json } from "@/lib/types/database";
 import type { ActionResult } from "./projects";
 
 /** Saves the design and the HTML rendered from it (on the server), as a new version. */
+const UPGRADE = "Your database needs the latest update. In Supabase, run supabase/upgrade.sql in the SQL Editor, then try again.";
+const dbError = (m: string) => (/design|schema cache/.test(m) ? UPGRADE : m);
+
 export async function saveDesign(input: { id: string; design: Design; createVersion?: boolean }): Promise<ActionResult<{ versionNumber: number | null; html: string }>> {
   await requireUser();
   if (!z.uuid().safeParse(input.id).success) return { ok: false, error: "Invalid email." };
@@ -23,7 +26,7 @@ export async function saveDesign(input: { id: string; design: Design; createVers
   const html = renderDesign(input.design, { title: project.name });
   if (byteLength(html) > MAX_HTML_BYTES || byteLength(JSON.stringify(input.design)) > MAX_HTML_BYTES) return { ok: false, error: "This design is too large (over 1 MB)." };
   const { error } = await supabase.from("projects").update({ design: input.design as unknown as Json, html }).eq("id", input.id);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: dbError(error.message) };
   let versionNumber: number | null = null;
   if (input.createVersion !== false) {
     const { data: v, error: vErr } = await supabase.from("email_versions").insert({ project_id: input.id, html, source: "manual", message: "Saved from the visual builder" }).select("version_number").single();
@@ -49,7 +52,7 @@ export async function createDesignedEmail(input: { name: string; presetId?: stri
   const limit = await consumeRateLimit(supabase, "project-create", envInt("PROJECT_CREATE_RATE_LIMIT_PER_HOUR", 100));
   if (!limit.allowed) return { ok: false, error: "You've created a lot of emails in the last hour. Try again later." };
   const { data, error } = await supabase.from("projects").insert({ name: name.data, html, design: design as unknown as Json, preheader: design.settings.preheader.slice(0, 250) || null, subject: input.subject?.trim().slice(0, 250) || null, description: input.description?.slice(0, 1000) || null }).select("id").single();
-  if (error || !data) return { ok: false, error: error?.message ?? "Could not create the email." };
+  if (error || !data) return { ok: false, error: error ? dbError(error.message) : "Could not create the email." };
   await supabase.from("email_versions").insert({ project_id: data.id, html, source: "create", message: input.design ? "Drafted with AI" : `Started in the visual builder (${preset.name})` });
   await logActivity(supabase, "project.created", data.id, { name: name.data, builder: true });
   revalidatePath("/projects");

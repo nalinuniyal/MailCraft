@@ -106,33 +106,70 @@ export function developerName(name: string) {
   return s.slice(0, 80).replace(/_+$/, "") || "Sendable_Email";
 }
 
-export interface TemplateInput { name: string; subject: string; html: string; text: string; folderId: string }
+export interface TemplateInput {
+  name: string;
+  subject: string;
+  html: string;
+  text: string;
+  folderId: string;
+  description?: string | null;
+  isActive?: boolean;
+  /** API name; generated from the name when empty. Only used when the template is created. */
+  developerName?: string | null;
+}
 
 /** Creates a Classic "Custom (without using Letterhead)" email template, or updates it when templateId is given. */
 export async function upsertEmailTemplate(token: SfToken, input: TemplateInput & { templateId?: string | null }, f: Fetch = fetch): Promise<{ id: string; created: boolean }> {
-  const fields = {
+  const fields: Record<string, unknown> = {
     Name: input.name.slice(0, 80),
     Subject: input.subject.slice(0, 255) || input.name.slice(0, 255),
     HtmlValue: input.html,
     Body: input.text,
-    IsActive: true,
+    IsActive: input.isActive ?? true,
   };
+  if (input.description !== undefined) fields.Description = (input.description ?? "").slice(0, 1000);
   if (input.templateId) {
     try {
-      await sfRequest(token, `/sobjects/EmailTemplate/${input.templateId}`, { method: "PATCH", body: JSON.stringify(fields) }, f);
+      await sfRequest(token, `/sobjects/EmailTemplate/${input.templateId}`, { method: "PATCH", body: JSON.stringify({ ...fields, FolderId: input.folderId }) }, f);
       return { id: input.templateId, created: false };
     } catch (e) {
       // The template was deleted in Salesforce: fall through and create a new one.
       if (!(e instanceof SalesforceError && e.status === 404)) throw e;
     }
   }
-  const base = developerName(input.name);
-  const dev = `${base.slice(0, 73)}_${Date.now().toString(36).slice(-6)}`;
+  const dev = input.developerName ? developerName(input.developerName) : `${developerName(input.name).slice(0, 73)}_${Date.now().toString(36).slice(-6)}`;
   const r = await sfRequest<{ id: string; success: boolean }>(token, "/sobjects/EmailTemplate", {
     method: "POST",
     body: JSON.stringify({ ...fields, DeveloperName: dev, FolderId: input.folderId, TemplateType: "custom", Encoding: "UTF-8" }),
   }, f);
   return { id: r.id, created: true };
+}
+
+export interface SfTemplateSummary { id: string; name: string; developerName: string; subject: string | null; folderName: string | null; type: string; isActive: boolean; lastModified: string | null }
+
+const soqlString = (s: string) => s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[%_]/g, (c) => `\\${c}`);
+
+/** Classic HTML and custom email templates the run-as user can see, newest first. */
+export async function listEmailTemplates(token: SfToken, search = "", f: Fetch = fetch): Promise<SfTemplateSummary[]> {
+  const term = search.trim().slice(0, 80);
+  const where = ["TemplateType IN ('custom', 'html')"];
+  if (term) where.push(`Name LIKE '%${soqlString(term)}%'`);
+  const rows = await query<{ Id: string; Name: string; DeveloperName: string; Subject: string | null; Folder?: { Name: string } | null; TemplateType: string; IsActive: boolean; LastModifiedDate?: string }>(
+    token,
+    `SELECT Id, Name, DeveloperName, Subject, Folder.Name, TemplateType, IsActive, LastModifiedDate FROM EmailTemplate WHERE ${where.join(" AND ")} ORDER BY LastModifiedDate DESC LIMIT 100`,
+    f,
+  );
+  return rows.map((r) => ({ id: r.Id, name: r.Name, developerName: r.DeveloperName, subject: r.Subject, folderName: r.Folder?.Name ?? null, type: r.TemplateType, isActive: r.IsActive, lastModified: r.LastModifiedDate ?? null }));
+}
+
+export interface SfTemplate { id: string; name: string; subject: string | null; description: string | null; html: string; text: string | null }
+
+export async function getEmailTemplate(token: SfToken, id: string, f: Fetch = fetch): Promise<SfTemplate> {
+  if (!isSalesforceId(id)) throw new SalesforceError("Invalid template ID.");
+  const r = await sfRequest<{ Id: string; Name: string; Subject: string | null; Description: string | null; HtmlValue: string | null; Body: string | null }>(
+    token, `/sobjects/EmailTemplate/${id}?fields=Id,Name,Subject,Description,HtmlValue,Body`, {}, f,
+  );
+  return { id: r.Id, name: r.Name, subject: r.Subject, description: r.Description, html: r.HtmlValue ?? "", text: r.Body };
 }
 
 export function templateUrl(token: SfToken, id: string) {

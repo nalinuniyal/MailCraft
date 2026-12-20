@@ -96,6 +96,7 @@ export type SalesforceConnectionRow = {
   user_id: string;
   my_domain_url: string;
   client_id: string;
+  merge_map: Json | null;
   client_secret_enc: string;
   agent_id: string | null;
   folder_id: string | null;
@@ -122,7 +123,7 @@ export type Database = {
       analysis_reports: Table<ReportRow, { kind: ReportKind; title: string; project_id?: string | null; version_id?: string | null; score?: number | null; counts?: Json; issues?: Json; sections?: Json; summary?: string | null; html_hash?: string | null; model?: string | null; user_id?: string }, Partial<ReportRow>, [
         { foreignKeyName: "analysis_reports_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
       ]>;
-      salesforce_connections: Table<SalesforceConnectionRow, { my_domain_url: string; client_id: string; client_secret_enc: string; agent_id?: string | null; folder_id?: string | null; org_name?: string | null; last_verified_at?: string | null; user_id?: string }>;
+      salesforce_connections: Table<SalesforceConnectionRow, { my_domain_url: string; client_id: string; client_secret_enc: string; agent_id?: string | null; folder_id?: string | null; org_name?: string | null; last_verified_at?: string | null; merge_map?: Json | null; user_id?: string }>;
       activity_log: Table<ActivityRow, { action: string; project_id?: string | null; details?: Json; user_id?: string }>;
     };
     Views: Record<string, never>;

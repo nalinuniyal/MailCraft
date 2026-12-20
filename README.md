@@ -1,10 +1,13 @@
 # Sendable
 
-Build, test and ship HTML email. Write or upload an email, preview it across 27 simulated email clients in light and dark mode, run every pre-send check in one click, fix issues with AI, send real test emails and push the finished email to Salesforce. Works with any sending platform.
+Build, test and ship HTML email. Drag and drop an email together, draft one with AI, or write and upload your own code; preview it across 27 simulated email clients in light and dark mode, run every pre-send check in one click, fix issues with AI, send real test emails and push the finished email to Salesforce. Works with any sending platform.
 
 > **Honest previews.** Client previews are simulations: Sendable removes the CSS each client doesn't support (Can I Email data), resolves Outlook conditional comments and applies each client's dark-mode behaviour and Gmail clipping. They are not screenshots from real devices, so confirm important sends with a test send.
 
 ## What's inside
+- **Visual builder** (`/builder/<id>`) – drag-and-drop email builder with 13 blocks (logo, heading, text, button, image, hero, columns, product, social links, footer, divider, spacer, custom HTML). Drag blocks in or click to add below the selected one; drag to reorder; move, duplicate and delete; undo/redo; edit text, colours, spacing and alignment per block; global width, fonts, colours, corner radius, preheader and dark-mode support. Starts from Blank, Newsletter, Promotion or Welcome layouts. It outputs table-based, Outlook-safe HTML that stacks on phones, and you can switch to the code editor at any time.
+- **AI** – draft a whole email from a brief (opens in the builder), one-click actions (improve copy, shorten, fix grammar, stronger call to action, dark-mode safe, mobile-friendly, Outlook fixes, reduce size for Gmail, alt text, accessibility pass), change tone, translate into 14 languages, subject-line ideas, saved brand/style notes that every AI request follows, a review mode and a chat assistant. Each change is shown as a diff to approve. Pick the model in Settings.
+- **Colour themes** – 10 accent colours (Indigo default, Violet, Blue, Sky, Teal, Emerald, Amber, Orange, Rose, Graphite) plus light/dark, from Settings or the theme menu in the header. Saved to your account.
 - **Studio** – Monaco editor with merge-tag highlighting, live validation, versions, templates and reusable blocks.
 - **Inbox previews** (`/test/<id>`) – side-by-side grid of 27 clients (desktop, webmail, mobile), dark mode, images off, sample merge data, and an enlarged view listing the CSS each client drops.
 - **Prepare for send** – one click runs HTML, accessibility (including WCAG contrast), CSS support, link and image, spam-signal and optional AI checks, then shows a readiness checklist and saves a QA report.
@@ -12,7 +15,7 @@ Build, test and ship HTML email. Write or upload an email, preview it across 27 
 - **Code tools** – CSS inliner, minifier that keeps Outlook conditionals, plain-text version.
 - **Test sends** – through your own SMTP server, up to 10 recipients.
 - **Personalize** (`/personalize`) – generic merge tags (`{{ first_name | default: "there" }}`, `*|FNAME|*`, Liquid/Handlebars logic) previewed with sample data, plus merge-tag checks and snippets.
-- **Salesforce** (`/salesforce`) – connect an org, send an email as an email template, and chat with your Agentforce agent.
+- **Salesforce** (`/salesforce`) – connect an org; send an email as a Classic email template with name, folder, subject, description, API name and active flag; convert merge tags to Salesforce merge fields with an editable mapping (`{{ first_name }}` → `{!Contact.FirstName}`); import existing Classic templates to edit and test, optionally linked so sending back updates the original; see every email that's in Salesforce; chat with your Agentforce agent.
 
 ## Stack
 Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui (Radix) · Monaco Editor · Supabase (Postgres, Auth, RLS) · Anthropic Claude API (server-side only) · Vercel.
