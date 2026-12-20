@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { Download, KeyRound, Loader2, LogOut, Save } from "lucide-react";
+import { Download, KeyRound, Loader2, LogOut, Save, Check, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,18 +10,24 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { changePassword, exportMyData, savePreferences, saveProfile } from "@/lib/actions/settings";
+import { changePassword, exportMyData, savePreferences, saveProfile, saveAccent, saveAiModel } from "@/lib/actions/settings";
+import { ACCENTS, setAccentClient, type AccentId } from "@/lib/theme/accents";
+import { cn } from "@/lib/utils";
 import { signOut } from "@/lib/actions/auth";
 import { downloadText } from "@/lib/download";
 import type { PreferencesRow } from "@/lib/types/database";
 
 type Prefs = Pick<PreferencesRow, "theme" | "editor_font_size" | "editor_word_wrap" | "editor_minimap" | "autosave" | "default_viewport">;
 
-export function SettingsForms({ email, displayName, prefs, system }: { email: string; displayName: string; prefs: Prefs; system: { ai: { label: string; models: { analyze: string; assist: string } } | null; aiPerHour: number; linksPerHour: number } }) {
+type AiInfo = { label: string; models: { analyze: string; assist: string }; choices: { id: string; label: string; note: string }[] } | null;
+
+export function SettingsForms({ email, displayName, prefs, accent, aiModel, system }: { email: string; displayName: string; prefs: Prefs; accent: AccentId; aiModel: string | null; system: { ai: AiInfo; aiPerHour: number; linksPerHour: number } }) {
   return (
     <div className="grid gap-5">
       <ProfileCard email={email} displayName={displayName} />
+      <AccentCard initial={accent} />
       <PreferencesCard initial={prefs} />
+      {system.ai && <AiModelCard ai={system.ai} initial={aiModel} />}
       <PasswordCard />
       <Card>
         <CardHeader><CardTitle>Workspace limits</CardTitle><CardDescription>Set by this deployment&apos;s environment.</CardDescription></CardHeader>
@@ -156,6 +162,59 @@ function DataCard() {
     <Card>
       <CardHeader><CardTitle>Your data</CardTitle><CardDescription>Download every project, version, template, component and report you own as JSON.</CardDescription></CardHeader>
       <CardContent><Button variant="outline" size="sm" onClick={exportData} disabled={pending} data-testid="export-data">{pending ? <Loader2 className="animate-spin" /> : <Download />} Export my data</Button></CardContent>
+    </Card>
+  );
+}
+
+function AccentCard({ initial }: { initial: AccentId }) {
+  const [accent, setAccent] = React.useState<AccentId>(initial);
+  const pick = async (id: AccentId) => {
+    setAccent(id);
+    setAccentClient(id);
+    const r = await saveAccent(id);
+    if (!r.ok) toast.error(r.error);
+  };
+  return (
+    <Card>
+      <CardHeader><CardTitle>Colour</CardTitle><CardDescription>The accent colour for buttons, highlights and the logo. Applies instantly.</CardDescription></CardHeader>
+      <CardContent>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Accent colour">
+          {ACCENTS.map((a) => (
+            <button key={a.id} type="button" role="radio" aria-checked={accent === a.id} onClick={() => pick(a.id)} data-testid={`accent-${a.id}`}
+              className={cn("flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm transition", accent === a.id ? "border-foreground/40 bg-muted" : "hover:bg-muted/60")}>
+              <span className="flex size-6 items-center justify-center rounded-full text-white" style={{ backgroundColor: a.swatch }}>{accent === a.id && <Check className="size-3.5" />}</span>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AiModelCard({ ai, initial }: { ai: NonNullable<AiInfo>; initial: string | null }) {
+  const [model, setModel] = React.useState(initial ?? "default");
+  const [pending, setPending] = React.useState(false);
+  const save = async (v: string) => {
+    setModel(v);
+    setPending(true);
+    const r = await saveAiModel(v === "default" ? null : v);
+    setPending(false);
+    if (r.ok) toast.success("AI model saved");
+    else toast.error(r.error);
+  };
+  return (
+    <Card>
+      <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="text-primary size-4" /> AI model</CardTitle><CardDescription>Choose the {ai.label} model used for your AI drafts, reviews, fixes and the assistant.</CardDescription></CardHeader>
+      <CardContent className="grid gap-2" role="radiogroup" aria-label="AI model">
+        {[{ id: "default", label: "Automatic", note: `Best model per task (${ai.models.analyze} for reviews, ${ai.models.assist} for the assistant).` }, ...ai.choices].map((c) => (
+          <button key={c.id} type="button" role="radio" aria-checked={model === c.id} disabled={pending} onClick={() => save(c.id)}
+            className={cn("flex items-start gap-3 rounded-lg border p-3 text-left text-sm transition", model === c.id ? "border-primary bg-primary/5" : "hover:bg-muted/50")}>
+            <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border", model === c.id && "border-primary bg-primary text-primary-foreground")}>{model === c.id && <Check className="size-3" />}</span>
+            <span><span className="block font-medium">{c.label}</span><span className="text-muted-foreground text-xs">{c.note}</span></span>
+          </button>
+        ))}
+      </CardContent>
     </Card>
   );
 }

@@ -13,7 +13,7 @@ export function ProjectsToolbar({ initialOpen }: { initialOpen: boolean }) {
   const params = useSearchParams();
   const [q, setQ] = React.useState(params.get("q") ?? "");
   const [open, setOpen] = React.useState(initialOpen);
-  const [mode, setMode] = React.useState<NewEmailMode>("blank");
+  const [mode, setMode] = React.useState<NewEmailMode>("builder");
 
   const update = React.useCallback((patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString());
@@ -45,7 +45,7 @@ export function ProjectsToolbar({ initialOpen }: { initialOpen: boolean }) {
         </SelectContent>
       </Select>
       <Button variant="outline" onClick={() => { setMode("upload"); setOpen(true); }}><Upload /> Upload</Button>
-      <Button onClick={() => { setMode("blank"); setOpen(true); }}><Plus /> New email</Button>
+      <Button onClick={() => { setMode("builder"); setOpen(true); }}><Plus /> New email</Button>
       <NewEmailDialog open={open} onOpenChange={(o) => { setOpen(o); if (!o && params.get("new")) update({}); }} initialMode={mode} />
     </div>
   );

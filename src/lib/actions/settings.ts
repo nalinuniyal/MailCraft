@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import type { ActionResult } from "./projects";
+import { isAccent } from "@/lib/theme/accents";
+import { aiProviderInfo } from "@/lib/ai/client";
 
 const Prefs = z.object({
   theme: z.enum(["dark", "light", "system"]),
@@ -61,4 +63,26 @@ export async function exportMyData(): Promise<ActionResult<{ json: string }>> {
   if (err) return { ok: false, error: err.message };
   const json = JSON.stringify({ exportedAt: new Date().toISOString(), projects: projects.data, versions: versions.data, templates: templates.data, components: components.data, reports: reports.data }, null, 2);
   return { ok: true, data: { json } };
+}
+
+/** Saves the UI accent colour on the account (the browser cookie is set client-side). */
+export async function saveAccent(accent: string): Promise<ActionResult> {
+  const user = await requireUser();
+  if (!isAccent(accent)) return { ok: false, error: "Unknown colour." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("user_preferences").upsert({ user_id: user.id, accent });
+  if (error) return { ok: false, error: /accent/.test(error.message) ? "Your database needs the latest update (run supabase/upgrade.sql) to remember colours across devices." : error.message };
+  return { ok: true, data: undefined };
+}
+
+/** Saves the preferred AI model; null means the deployment default. Only ids offered by the active provider are accepted. */
+export async function saveAiModel(model: string | null): Promise<ActionResult> {
+  const user = await requireUser();
+  const info = aiProviderInfo();
+  if (model !== null && !info?.choices.some((c) => c.id === model)) return { ok: false, error: "That model isn't available on this server." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("user_preferences").upsert({ user_id: user.id, ai_model: model });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/settings");
+  return { ok: true, data: undefined };
 }

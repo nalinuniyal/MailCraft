@@ -20,10 +20,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <div className="w-full max-w-sm">{children}</div>
         </div>
       </div>
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-teal-600 to-teal-900 text-white lg:block">
+      <aside className="relative hidden overflow-hidden bg-primary text-primary-foreground lg:block">
         <div className="relative flex h-full flex-col justify-center gap-8 p-14">
           <h2 className="max-w-md text-4xl leading-tight font-extrabold tracking-tight">{BRAND.tagline}.</h2>
-          <ul className="max-w-md space-y-3.5 text-[15px] text-teal-50">
+          <ul className="max-w-md space-y-3.5 text-[15px] text-primary-foreground/90">
             {POINTS.map((p) => (
               <li key={p} className="flex items-start gap-3"><span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15"><Check className="size-3.5" /></span>{p}</li>
             ))}

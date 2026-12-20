@@ -6,7 +6,7 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 import { toast } from "sonner";
 import {
   Save, Wand2, Download, Copy, Upload, Search, Undo2, Redo2, Eye, EyeOff, ChevronLeft, MoreHorizontal, FoldVertical, UnfoldVertical,
-  Loader2, CheckCircle2, CircleDot, AlertCircle, History, FileDown, PanelRightOpen, PanelRightClose, ShieldCheck, Sparkles, Blocks, LayoutTemplate, LayoutGrid, CloudUpload,
+  Loader2, CheckCircle2, CircleDot, AlertCircle, History, FileDown, PanelRightOpen, PanelRightClose, ShieldCheck, Sparkles, Blocks, LayoutTemplate, LayoutGrid, CloudUpload, LayoutPanelTop,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -157,6 +157,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
           <Button size="sm" variant="ghost" onClick={download}><Download /> <span className="hidden lg:inline">Download</span></Button>
           <Button size="sm" variant="ghost" onClick={() => setInsertOpen(true)} data-testid="insert-button"><Blocks /> <span className="hidden lg:inline">Insert</span></Button>
           <StudioActionsSlot editorRef={editor} html={html} onOpenInspector={(tab) => { setInspectorTab(tab); setShowInspector(true); if (tab === "issues") setAnalyzeNonce((n) => n + 1); }} />
+          <Button size="sm" variant="ghost" asChild><Link href={`/builder/${project.id}`}><LayoutPanelTop /> <span className="hidden lg:inline">Visual</span></Link></Button>
           <Button size="sm" variant="outline" onClick={openTests} disabled={opening} data-testid="test-button">
             {opening ? <Loader2 className="animate-spin" /> : <LayoutGrid />} Test
           </Button>

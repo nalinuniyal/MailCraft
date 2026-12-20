@@ -17,7 +17,9 @@ export async function aiRequest(req: Request) {
   if (!json.ok) return { response: json.response } as const;
   const limit = await consumeRateLimit(auth.supabase, "ai", envInt("AI_RATE_LIMIT_PER_HOUR", 30));
   if (!limit.allowed) return { response: rateLimitResponse(limit) } as const;
-  return { auth, body: json.body, remaining: limit.remaining } as const;
+  // The user's preferred model (Settings › AI); callStructured ignores ids not offered by the provider.
+  const { data: prefs } = await auth.supabase.from("user_preferences").select("ai_model").eq("user_id", auth.user.id).maybeSingle();
+  return { auth, body: json.body, remaining: limit.remaining, model: prefs?.ai_model ?? null } as const;
 }
 
 export function aiErrorResponse(err: unknown) {

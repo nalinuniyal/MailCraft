@@ -51,11 +51,11 @@ export default function Home() {
                 {TILE_CLIENTS.map((c, i) => (
                   <div key={c} className="overflow-hidden rounded-lg border">
                     <div className={i % 3 === 1 ? "bg-[#1f1f1f] p-2" : "bg-white p-2"}>
-                      <div className="h-2 w-10 rounded bg-teal-500" />
+                      <div className="h-2 w-10 rounded bg-primary/70" />
                       <div className={i % 3 === 1 ? "mt-2 h-10 rounded bg-[#2b2b2b]" : "mt-2 h-10 rounded bg-slate-100"} />
                       <div className={i % 3 === 1 ? "mt-2 h-1.5 w-full rounded bg-[#3a3a3a]" : "mt-2 h-1.5 w-full rounded bg-slate-200"} />
                       <div className={i % 3 === 1 ? "mt-1 h-1.5 w-2/3 rounded bg-[#3a3a3a]" : "mt-1 h-1.5 w-2/3 rounded bg-slate-200"} />
-                      <div className="mt-2 h-3 w-12 rounded bg-teal-600" />
+                      <div className="mt-2 h-3 w-12 rounded bg-primary" />
                     </div>
                     <div className="bg-muted/60 text-muted-foreground border-t px-2 py-1 text-[10px] font-medium">{c}</div>
                   </div>

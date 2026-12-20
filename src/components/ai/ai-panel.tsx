@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
-import { Bot, KeyRound, Loader2, MessageSquare, RefreshCw, Send, Sparkles, Wand2 } from "lucide-react";
+import { Bot, KeyRound, Loader2, MessageSquare, RefreshCw, Send, Sparkles, Wand2, Zap } from "lucide-react";
+import { AiActions, readStyleNotes } from "./ai-actions";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -86,18 +87,21 @@ export function AiNotConfigured() {
 type AnalysisResult = { reportId: string | null; createdAt: string; model: string; summary: string; issues: AiIssue[]; html: string };
 
 export function AiPanel({ configured, html, projectId, editorRef, ai, onReveal }: { configured: boolean; html: string; projectId: string; editorRef: React.RefObject<CodeEditorHandle | null>; ai: AiReview; onReveal: (line: number) => void }) {
-  const [mode, setMode] = React.useState<"review" | "chat">("review");
+  const [mode, setMode] = React.useState<"actions" | "review" | "chat">("actions");
+  const [queued, setQueued] = React.useState<{ text: string; n: number } | null>(null);
+  const run = (text: string) => { setMode("chat"); setQueued((q) => ({ text, n: (q?.n ?? 0) + 1 })); };
   if (!configured) return <AiNotConfigured />;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex gap-1 border-b p-2">
-        {([["review", "Review", Sparkles], ["chat", "Assistant", MessageSquare]] as const).map(([m, label, Icon]) => (
+        {([["actions", "Actions", Zap], ["review", "Review", Sparkles], ["chat", "Assistant", MessageSquare]] as const).map(([m, label, Icon]) => (
           <Button key={m} size="xs" variant={mode === m ? "secondary" : "ghost"} onClick={() => setMode(m)} data-testid={`ai-mode-${m}`}><Icon /> {label}</Button>
         ))}
       </div>
       <div className="min-h-0 flex-1">
+        <div className={cn("h-full overflow-y-auto scrollbar-thin", mode !== "actions" && "hidden")}><AiActions html={html} projectId={projectId} onRun={run} /></div>
         <div className={cn("h-full overflow-y-auto scrollbar-thin", mode !== "review" && "hidden")}><AiAnalysisView html={html} projectId={projectId} ai={ai} onReveal={onReveal} /></div>
-        <div className={cn("h-full", mode !== "chat" && "hidden")}><AiChatView html={html} editorRef={editorRef} ai={ai} /></div>
+        <div className={cn("h-full", mode !== "chat" && "hidden")}><AiChatView html={html} editorRef={editorRef} ai={ai} queued={queued} /></div>
       </div>
     </div>
   );
@@ -163,7 +167,7 @@ function AiAnalysisView({ html, projectId, ai, onReveal }: { html: string; proje
 
 type ChatEntry = ChatMessage & { patches?: Patch[]; model?: string };
 
-function AiChatView({ html, editorRef, ai }: { html: string; editorRef: React.RefObject<CodeEditorHandle | null>; ai: AiReview }) {
+function AiChatView({ html, editorRef, ai, queued }: { html: string; editorRef: React.RefObject<CodeEditorHandle | null>; ai: AiReview; queued: { text: string; n: number } | null }) {
   const [entries, setEntries] = React.useState<ChatEntry[]>([]);
   const [input, setInput] = React.useState("");
   const [sending, setSending] = React.useState(false);
@@ -185,6 +189,7 @@ function AiChatView({ html, editorRef, ai }: { html: string; editorRef: React.Re
     const res = await postJson<{ reply: string; patches: Patch[]; model: string }>("/api/ai/assist", {
       html,
       selection: selection?.slice(0, 20_000),
+      instructions: readStyleNotes() || undefined,
       messages: next.slice(-20).map(({ role, content }) => ({ role, content: content.slice(0, 8000) })),
     });
     setSending(false);
@@ -196,6 +201,17 @@ function AiChatView({ html, editorRef, ai }: { html: string; editorRef: React.Re
     }
     setEntries([...next, { role: "assistant", content: res.data.reply, patches: res.data.patches, model: res.data.model }]);
   }
+
+  // Run a prompt handed over from the Actions tab.
+  const sendRef = React.useRef(send);
+  React.useEffect(() => { sendRef.current = send; });
+  const lastQueued = React.useRef(0);
+  React.useEffect(() => {
+    if (queued && queued.n !== lastQueued.current) {
+      lastQueued.current = queued.n;
+      void sendRef.current(queued.text);
+    }
+  }, [queued]);
 
   const suggestions = ["Make this email dark-mode safe", "Convert the layout to a responsive fluid-hybrid structure", "Add an Outlook-safe bulletproof button", "Explain what this email does in Outlook for Windows"];
 

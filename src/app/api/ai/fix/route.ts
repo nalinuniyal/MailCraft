@@ -32,6 +32,7 @@ export async function POST(req: Request) {
   ].filter(Boolean).join("\n");
   try {
     const result = await callStructured({
+      model: ctx.model,
       task: "analyze",
       system: FIX_SYSTEM,
       messages: [{ role: "user", content: `${emailBlock(html)}\n\n<issue>\n${issueText}\n</issue>\n\nFix this issue.` }],

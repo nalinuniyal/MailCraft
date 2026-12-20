@@ -14,6 +14,27 @@ export type AiProvider = {
   /** OpenAI-compatible base URL (xAI and Groq only). */
   baseUrl?: string;
   models: { analyze: string; assist: string };
+  /** Models a user may pick in Settings for this provider. */
+  choices: AiModelChoice[];
+};
+
+export type AiModelChoice = { id: string; label: string; note: string };
+
+/** Per-provider model menu. Users pick one in Settings; the server only accepts ids from this list. */
+const CHOICES: Record<AiProviderId, AiModelChoice[]> = {
+  anthropic: [
+    { id: "claude-opus-5-5", label: "Claude Opus 5.5", note: "Most capable. Best for analysis, fixes and full drafts." },
+    { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", note: "Fast and strong. A good everyday choice." },
+    { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", note: "Fastest and cheapest. Good for copy tweaks." },
+  ],
+  xai: [
+    { id: "grok-4", label: "Grok 4", note: "xAI's most capable model." },
+    { id: "grok-3-mini", label: "Grok 3 Mini", note: "Faster and cheaper." },
+  ],
+  groq: [
+    { id: "openai/gpt-oss-120b", label: "GPT-OSS 120B", note: "Best quality on Groq." },
+    { id: "openai/gpt-oss-20b", label: "GPT-OSS 20B", note: "Faster, uses fewer free-tier tokens." },
+  ],
 };
 
 const PRESETS: Record<AiProviderId, { label: string; keyVar: string; aliases?: string[]; baseUrl?: string; analyze: string; assist: string }> = {
@@ -49,6 +70,7 @@ export function getAiProvider(): AiProvider | null {
       analyze: env.AI_MODEL_ANALYZE || legacy.analyze || preset.analyze,
       assist: env.AI_MODEL_ASSIST || legacy.assist || preset.assist,
     },
+    choices: CHOICES[id],
   };
 }
 
@@ -57,9 +79,9 @@ export function isAiConfigured(): boolean {
 }
 
 /** Public, secret-free description for the UI and health check. */
-export function aiProviderInfo(): { id: AiProviderId; label: string; models: AiProvider["models"] } | null {
+export function aiProviderInfo(): { id: AiProviderId; label: string; models: AiProvider["models"]; choices: AiModelChoice[] } | null {
   const p = getAiProvider();
-  return p && { id: p.id, label: p.label, models: p.models };
+  return p && { id: p.id, label: p.label, models: p.models, choices: p.choices };
 }
 
 /** The env var a misconfigured AI_PROVIDER is missing, for error messages. */

@@ -4,22 +4,27 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SettingsForms } from "@/components/settings/settings-forms";
 import { aiProviderInfo } from "@/lib/ai/client";
 import { envInt } from "@/lib/rate-limit";
+import { DEFAULT_ACCENT, isAccent } from "@/lib/theme/accents";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ data: profile }, { data: prefs }] = await Promise.all([
+  const [{ data: profile }, { data: prefs }, { data: extra }] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
     supabase.from("user_preferences").select("theme, editor_font_size, editor_word_wrap, editor_minimap, autosave, default_viewport").eq("user_id", user.id).maybeSingle(),
+    // Separate query so Settings still loads on a database without the newer columns.
+    supabase.from("user_preferences").select("accent, ai_model").eq("user_id", user.id).maybeSingle(),
   ]);
   return (
     <div className="mx-auto grid max-w-3xl gap-5 p-4 md:p-6">
-      <PageHeader title="Settings" description="Your profile, editor preferences, account and data." />
+      <PageHeader title="Settings" description="Your profile, colours, editor, AI model, account and data." />
       <SettingsForms
         email={user.email ?? ""}
         displayName={profile?.display_name ?? ""}
+        accent={isAccent(extra?.accent) ? extra.accent : DEFAULT_ACCENT}
+        aiModel={extra?.ai_model ?? null}
         prefs={prefs ?? { theme: "light", editor_font_size: 13, editor_word_wrap: false, editor_minimap: true, autosave: true, default_viewport: "desktop" }}
         system={{
           ai: aiProviderInfo(),

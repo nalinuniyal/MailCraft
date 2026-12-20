@@ -27,6 +27,7 @@ export async function POST(req: Request) {
 
   try {
     const result = await callStructured({
+      model: ctx.model,
       task: "analyze",
       system: ANALYZE_SYSTEM,
       messages: [{ role: "user", content: `${emailBlock(html)}\n\nAnalyze this email.` }],

@@ -19,6 +19,7 @@ export type PreferencesRow = {
   autosave: boolean;
   default_viewport: "desktop" | "tablet" | "mobile";
   ai_model: string | null;
+  accent: string;
   created_at: string;
   updated_at: string;
 }
@@ -34,6 +35,8 @@ export type ProjectRow = {
   source_template_id: string | null;
   last_opened_at: string | null;
   salesforce_template_id: string | null;
+  salesforce_pushed_at: string | null;
+  design: Json | null;
   created_at: string;
   updated_at: string;
 }
@@ -109,7 +112,7 @@ export type Database = {
     Tables: {
       profiles: Table<ProfileRow, { id: string; display_name?: string | null; avatar_url?: string | null }>;
       user_preferences: Table<PreferencesRow, Partial<PreferencesRow> & { user_id: string }>;
-      projects: Table<ProjectRow, { name: string; html?: string; description?: string | null; subject?: string | null; preheader?: string | null; tags?: string[]; source_template_id?: string | null; last_opened_at?: string | null; salesforce_template_id?: string | null; user_id?: string }>;
+      projects: Table<ProjectRow, { name: string; html?: string; description?: string | null; subject?: string | null; preheader?: string | null; tags?: string[]; source_template_id?: string | null; last_opened_at?: string | null; salesforce_template_id?: string | null; salesforce_pushed_at?: string | null; design?: Json | null; user_id?: string }>;
       email_versions: Table<VersionRow, { project_id: string; html: string; message?: string | null; source?: VersionSource; user_id?: string }>;
       template_categories: Table<CategoryRow, Omit<CategoryRow, "id"> & { id?: string }>;
       email_templates: Table<TemplateRow, { name: string; html: string; description?: string | null; category_id?: string | null; tags?: string[]; user_id?: string }, Partial<TemplateRow>, [
