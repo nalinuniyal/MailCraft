@@ -46,10 +46,10 @@
 }
 
 :root {
-  --ah: 277;
+  --ah: 12;
   --ac: 0.2;
-  --al: 0.51;
-  --adl: 0.75;
+  --al: 0.55;
+  --adl: 0.73;
   --radius: 0.75rem;
   --background: oklch(0.985 0.003 100);
   --foreground: oklch(0.21 0.015 250);
