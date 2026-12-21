@@ -5,6 +5,10 @@ import { SettingsForms } from "@/components/settings/settings-forms";
 import { aiProviderInfo } from "@/lib/ai/client";
 import { envInt } from "@/lib/rate-limit";
 import { DEFAULT_ACCENT, isAccent } from "@/lib/theme/accents";
+import { loadSmtpSummary } from "@/lib/mail/summary";
+import { isTestSendConfigured } from "@/lib/mail/smtp";
+import { SmtpForm } from "@/components/mail/smtp-form";
+import { Mail } from "lucide-react";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -17,6 +21,7 @@ export default async function SettingsPage() {
     // Separate query so Settings still loads on a database without the newer columns.
     supabase.from("user_preferences").select("accent, ai_model").eq("user_id", user.id).maybeSingle(),
   ]);
+  const { summary: smtp, tableMissing } = await loadSmtpSummary(supabase, user.id);
   return (
     <div className="mx-auto grid max-w-3xl gap-5 p-4 md:p-6">
       <PageHeader title="Settings" description="Your profile, colours, editor, AI model, account and data." />
@@ -32,6 +37,17 @@ export default async function SettingsPage() {
           linksPerHour: envInt("LINK_CHECK_RATE_LIMIT_PER_HOUR", 20),
         }}
       />
+      <section id="test-sending" className="bg-card scroll-mt-20 space-y-4 rounded-xl border p-6">
+        <div>
+          <h2 className="flex items-center gap-2 font-semibold"><Mail className="text-primary size-4" /> Test sending</h2>
+          <p className="text-muted-foreground text-sm">The mail account your test emails are sent from. Only you can see or use it.</p>
+        </div>
+        {tableMissing ? (
+          <p className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">Run <code>supabase/upgrade.sql</code> in the Supabase SQL Editor to save a mail server here.</p>
+        ) : (
+          <SmtpForm current={smtp} serverConfigured={isTestSendConfigured()} />
+        )}
+      </section>
     </div>
   );
 }

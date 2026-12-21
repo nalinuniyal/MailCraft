@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Menu, Plus } from "lucide-react";
 import { AppSidebar, SidebarNav } from "./app-sidebar";
 import { ThemeToggle } from "./theme-toggle";
+import { AppModeButtons } from "./app-mode";
 import { UserMenu } from "./user-menu";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -60,6 +61,7 @@ export function AppShell({
           <Button asChild size="sm" className="hidden sm:inline-flex">
             <Link href="/projects?new=1"><Plus /> New email</Link>
           </Button>
+          <AppModeButtons />
           <ThemeToggle />
           <UserMenu email={user.email} name={user.name} />
         </header>

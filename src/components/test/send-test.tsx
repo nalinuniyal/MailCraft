@@ -6,11 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import Link from "next/link";
+import { SmtpForm, type SmtpSummary } from "@/components/mail/smtp-form";
 import { renderMergePreview, DEFAULT_SAMPLE_DATA, findMergeTags } from "@/lib/personalize/merge-tags";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function SendTest({ projectId, html, subject, configured }: { projectId: string; html: string; subject: string; configured: boolean }) {
+export interface SmtpState { account: SmtpSummary | null; server: boolean; tableMissing: boolean }
+
+export function SendTest({ projectId, html, subject, smtp }: { projectId: string; html: string; subject: string; smtp: SmtpState }) {
+  const configured = !!smtp.account || smtp.server;
   const [to, setTo] = React.useState("");
   const [includeText, setIncludeText] = React.useState(true);
   const [merge, setMerge] = React.useState(true);
@@ -21,15 +26,16 @@ export function SendTest({ projectId, html, subject, configured }: { projectId: 
 
   if (!configured) {
     return (
-      <div className="bg-card max-w-2xl space-y-3 rounded-xl border p-6">
-        <h3 className="flex items-center gap-2 font-semibold"><MailWarning className="size-4 text-amber-600" /> Test sends aren&apos;t set up yet</h3>
-        <p className="text-muted-foreground text-sm">Sendable sends test emails through your own SMTP server, so tests come from your domain. Ask whoever deploys Sendable to add these environment variables, then redeploy:</p>
-        <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs">{`SMTP_HOST=smtp.yourprovider.com
-SMTP_PORT=587
-SMTP_USER=...
-SMTP_PASS=...
-SMTP_FROM="Sendable Tests <tests@yourdomain.com>"`}</pre>
-        <p className="text-muted-foreground text-xs">Any SMTP service works: Google Workspace, Microsoft 365, Amazon SES, SendGrid, Mailgun, Postmark or Resend.</p>
+      <div className="bg-card max-w-2xl space-y-4 rounded-xl border p-6">
+        <div>
+          <h3 className="flex items-center gap-2 font-semibold"><MailWarning className="size-4 text-amber-600" /> Connect a mail server to send tests</h3>
+          <p className="text-muted-foreground text-sm">Test emails go out through your own mail account, so they arrive like real sends. Pick your provider, enter the details and Sendable checks them before saving.</p>
+        </div>
+        {smtp.tableMissing ? (
+          <p className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">Your database needs the latest update first: in Supabase, open SQL Editor and run <code>supabase/upgrade.sql</code>, then reload. (Or set the SMTP_* variables in Vercel and redeploy.)</p>
+        ) : (
+          <SmtpForm current={null} serverConfigured={false} compact />
+        )}
       </div>
     );
   }
@@ -54,6 +60,7 @@ SMTP_FROM="Sendable Tests <tests@yourdomain.com>"`}</pre>
       <div>
         <h3 className="font-semibold">Send a test email</h3>
         <p className="text-muted-foreground text-sm">Send to real inboxes, including your team&apos;s phones and desktop apps, to confirm what the simulations show. The subject gets a [Test] prefix.</p>
+        <p className="text-muted-foreground mt-1 text-xs">Sending {smtp.account ? <>through <strong>{smtp.account.host}</strong> as {smtp.account.from}</> : "through the server's mail settings"}. <Link href="/settings#test-sending" className="text-primary hover:underline">Change</Link></p>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="to">Recipients (up to 10)</Label>

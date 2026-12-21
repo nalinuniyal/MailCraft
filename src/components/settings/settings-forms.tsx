@@ -19,7 +19,7 @@ import type { PreferencesRow } from "@/lib/types/database";
 
 type Prefs = Pick<PreferencesRow, "theme" | "editor_font_size" | "editor_word_wrap" | "editor_minimap" | "autosave" | "default_viewport">;
 
-type AiInfo = { label: string; models: { analyze: string; assist: string }; choices: { id: string; label: string; note: string }[] } | null;
+type AiInfo = { label: string; models: { analyze: string; assist: string }; choices: { id: string; label: string; note: string; provider?: string }[]; fallbacks?: string[] } | null;
 
 export function SettingsForms({ email, displayName, prefs, accent, aiModel, system }: { email: string; displayName: string; prefs: Prefs; accent: AccentId; aiModel: string | null; system: { ai: AiInfo; aiPerHour: number; linksPerHour: number } }) {
   return (
@@ -205,13 +205,16 @@ function AiModelCard({ ai, initial }: { ai: NonNullable<AiInfo>; initial: string
   };
   return (
     <Card>
-      <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="text-primary size-4" /> AI model</CardTitle><CardDescription>Choose the {ai.label} model used for your AI drafts, reviews, fixes and the assistant.</CardDescription></CardHeader>
+      <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="text-primary size-4" /> AI model</CardTitle><CardDescription>
+        Choose the model used for your AI drafts, reviews, fixes and the assistant. Main provider: {ai.label}.
+        {ai.fallbacks?.length ? ` If it hits its limit, Sendable switches to ${ai.fallbacks.join(", then ")} automatically.` : " Add a second free key (for example GEMINI_API_KEY) on the server and Sendable will switch to it when this one hits its limit."}
+      </CardDescription></CardHeader>
       <CardContent className="grid gap-2" role="radiogroup" aria-label="AI model">
         {[{ id: "default", label: "Automatic", note: `Best model per task (${ai.models.analyze} for reviews, ${ai.models.assist} for the assistant).` }, ...ai.choices].map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={model === c.id} disabled={pending} onClick={() => save(c.id)}
             className={cn("flex items-start gap-3 rounded-lg border p-3 text-left text-sm transition", model === c.id ? "border-primary bg-primary/5" : "hover:bg-muted/50")}>
             <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border", model === c.id && "border-primary bg-primary text-primary-foreground")}>{model === c.id && <Check className="size-3" />}</span>
-            <span><span className="block font-medium">{c.label}</span><span className="text-muted-foreground text-xs">{c.note}</span></span>
+            <span><span className="block font-medium">{c.label}{"provider" in c && c.provider && <span className="text-muted-foreground ml-1.5 text-xs font-normal">{c.provider}</span>}</span><span className="text-muted-foreground text-xs">{c.note}</span></span>
           </button>
         ))}
       </CardContent>

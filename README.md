@@ -13,7 +13,8 @@ Build, test and ship HTML email. Drag and drop an email together, draft one with
 - **Prepare for send** – one click runs HTML, accessibility (including WCAG contrast), CSS support, link and image, spam-signal and optional AI checks, then shows a readiness checklist and saves a QA report.
 - **Subject & preview** – desktop and phone inbox mock-ups with approximate truncation.
 - **Code tools** – CSS inliner, minifier that keeps Outlook conditionals, plain-text version.
-- **Test sends** – through your own SMTP server, up to 10 recipients.
+- **Test sends** – up to 10 recipients through your own mail account. Connect Gmail/Google Workspace, Microsoft 365, Brevo or any SMTP server in Settings; Sendable signs in first and explains what to fix if it can't.
+- **Install as an app** – Sendable is installable (Chrome/Edge: install button in the header; Safari: File › Add to Dock), so it opens in its own window without tabs or the address bar. There is also a full-screen button.
 - **Personalize** (`/personalize`) – generic merge tags (`{{ first_name | default: "there" }}`, `*|FNAME|*`, Liquid/Handlebars logic) previewed with sample data, plus merge-tag checks and snippets.
 - **Salesforce** (`/salesforce`) – connect an org; send an email as a Classic email template with name, folder, subject, description, API name and active flag; convert merge tags to Salesforce merge fields with an editable mapping (`{{ first_name }}` → `{!Contact.FirstName}`); import existing Classic templates to edit and test, optionally linked so sending back updates the original; see every email that's in Salesforce; chat with your Agentforce agent.
 
@@ -38,15 +39,17 @@ npm run dev
 4. Copy the project URL and anon/publishable key into `.env.local`.
 
 ### 2. AI provider
-Set one key. Sendable supports three providers, all called only from server code (`src/lib/ai/`, marked `server-only`), so keys never reach the browser:
+Set at least one key; set two or more and Sendable switches to the next one automatically when a provider is rate limited or down (turn this off with `AI_FALLBACK=off`). All providers are called only from server code (`src/lib/ai/`, marked `server-only`), so keys never reach the browser. **Free options:** Google Gemini (aistudio.google.com/apikey, the most generous free tier), Cerebras (cloud.cerebras.ai) and Groq (console.groq.com).
 
 | Provider | Key | Default models (override with `AI_MODEL_ANALYZE` / `AI_MODEL_ASSIST`) |
 |---|---|---|
 | Anthropic Claude | `ANTHROPIC_API_KEY` | `claude-opus-5-5` (analysis, fixes), `claude-sonnet-5-5` (assistant) |
 | xAI Grok | `XAI_API_KEY` (or `GROK_API_KEY`) | `grok-4` |
-| Groq | `GROQ_API_KEY` | `openai/gpt-oss-120b` |
+| Google Gemini (free tier) | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | `gemini-flash-latest` |
+| Cerebras (free tier) | `CEREBRAS_API_KEY` | `gpt-oss-120b` |
+| Groq (free tier) | `GROQ_API_KEY` | `openai/gpt-oss-120b` |
 
-If several keys are set, Claude wins, then Grok, then Groq; set `AI_PROVIDER=anthropic|xai|groq` to choose. Grok and Groq go through their OpenAI-compatible APIs with JSON Schema output (falling back to JSON mode for models without it), and every answer is validated before it is used. Groq's free tier has low per-minute token limits, so large emails can be refused with a clear "too large" message; select a section and use the assistant instead. Without any key the AI tab says AI isn't configured and the AI routes return `503`; nothing is simulated.
+If several keys are set, the main provider is Claude, then Grok, Gemini, Cerebras, Groq, and the others are fallbacks; set `AI_PROVIDER=anthropic|xai|gemini|cerebras|groq` to choose the main one. Users can pick any configured provider's model in Settings. Grok and Groq go through their OpenAI-compatible APIs with JSON Schema output (falling back to JSON mode for models without it), and every answer is validated before it is used. Groq's free tier has low per-minute token limits, so large emails can be refused with a clear "too large" message; select a section and use the assistant instead. Without any key the AI tab says AI isn't configured and the AI routes return `503`; nothing is simulated.
 
 How the AI features work:
 - **AI analysis** (`POST /api/ai/analyze`, analysis model): structured findings with severity, explanation and an optional fix. Saved as an `analysis_reports` row of kind `ai` keyed by the HTML's SHA-256, so QA reports include it only for the exact same version.
@@ -62,8 +65,9 @@ How the AI features work:
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | anon or publishable key; RLS protects all data |
 | `NEXT_PUBLIC_SITE_URL` | recommended | used for auth email redirects |
-| `ANTHROPIC_API_KEY`, `XAI_API_KEY` (or `GROK_API_KEY`), `GROQ_API_KEY` | one, for AI features | server only |
-| `AI_PROVIDER` | no | `anthropic`, `xai` or `groq`; default is the first key found |
+| `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY` | at least one, for AI features | server only; more than one gives automatic fallback |
+| `AI_PROVIDER` | no | `anthropic`, `xai`, `gemini`, `cerebras` or `groq`; default is the first key found |
+| `AI_FALLBACK` | no | `off` to use only the main provider |
 | `AI_MODEL_ANALYZE` / `AI_MODEL_ASSIST` | no | per-provider defaults above (`ANTHROPIC_MODEL_*` still work) |
 | `AI_BASE_URL` | no | override the Grok/Groq API base URL |
 | `AI_RATE_LIMIT_PER_HOUR` | no | default 30 |
@@ -73,8 +77,8 @@ How the AI features work:
 | `PROJECT_CREATE_RATE_LIMIT_PER_HOUR` | no | default 100 |
 | `REPORT_RATE_LIMIT_PER_HOUR` | no | QA reports, default 60 |
 | `LIBRARY_WRITE_RATE_LIMIT_PER_HOUR` | no | template and component saves, default 120 |
-| `INTEGRATION_SECRET_KEY` | for Salesforce | `openssl rand -base64 32`; encrypts stored Salesforce secrets |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | for test sends | any SMTP provider |
+| `INTEGRATION_SECRET_KEY` | for Salesforce and in-app mail settings | `openssl rand -base64 32`; encrypts stored Salesforce secrets and SMTP passwords |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | optional | server-wide mail account for test sends. Each user can instead connect their own in **Settings › Test sending** (no redeploy). TLS follows the port (465 = SSL, 587 = STARTTLS); quotes and app-password spaces are cleaned up |
 
 Without Supabase variables the app shows a `/setup` page instead of crashing.
 

@@ -4,7 +4,7 @@ import { getAiProvider, aiSetupHint } from "@/lib/ai/provider";
 import { callStructured } from "@/lib/ai/client";
 import { extractJson } from "@/lib/ai/openai-compatible";
 
-const KEYS = ["AI_PROVIDER", "ANTHROPIC_API_KEY", "XAI_API_KEY", "GROK_API_KEY", "GROQ_API_KEY", "AI_MODEL_ANALYZE", "AI_MODEL_ASSIST", "AI_BASE_URL", "ANTHROPIC_MODEL_ANALYZE"];
+const KEYS = ["AI_PROVIDER", "AI_FALLBACK", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "CEREBRAS_API_KEY", "ANTHROPIC_API_KEY", "XAI_API_KEY", "GROK_API_KEY", "GROQ_API_KEY", "AI_MODEL_ANALYZE", "AI_MODEL_ASSIST", "AI_BASE_URL", "ANTHROPIC_MODEL_ANALYZE"];
 const setEnv = (vars: Record<string, string>) => {
   for (const k of KEYS) vi.stubEnv(k, "");
   for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v);
@@ -42,7 +42,7 @@ describe("getAiProvider", () => {
     setEnv({ AI_PROVIDER: "xai", GROQ_API_KEY: "g" });
     expect(getAiProvider()).toBeNull();
     expect(aiSetupHint()).toContain("XAI_API_KEY");
-    setEnv({ AI_PROVIDER: "gemini" });
+    setEnv({ AI_PROVIDER: "openai" });
     expect(aiSetupHint()).toContain("not supported");
   });
 });
@@ -148,5 +148,52 @@ describe("OpenAI-compatible client: Groq resilience", () => {
     setEnv({ XAI_API_KEY: "x" });
     await callStructured(req);
     expect(bodyOf(fetchMock, 1).reasoning_effort).toBeUndefined();
+  });
+});
+
+describe("free-tier fallback", () => {
+  const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const ok = (model: string) => reply(200, { model, choices: [{ finish_reason: "stop", message: { content: '{"reply":"ok"}' } }] });
+  const req2 = { task: "assist" as const, system: "s", messages: [{ role: "user" as const, content: "hi" }], jsonSchema: {}, schema: z.object({ reply: z.string() }), effort: "low" as const };
+
+  it("prefers Gemini over Groq and lists the rest as fallbacks", async () => {
+    setEnv({ GROQ_API_KEY: "g", GEMINI_API_KEY: "m" });
+    const { getAiProviders, aiProviderInfo } = await import("@/lib/ai/provider");
+    expect(getAiProviders().map((p) => p.id)).toEqual(["gemini", "groq"]);
+    expect(aiProviderInfo()?.fallbacks).toEqual(["Groq"]);
+  });
+
+  it("moves to the next provider when one is rate limited", async () => {
+    setEnv({ AI_PROVIDER: "groq", GROQ_API_KEY: "g", GEMINI_API_KEY: "m" });
+    const f = vi.fn().mockResolvedValueOnce(reply(429, { error: { message: "TPM limit" } })).mockResolvedValueOnce(ok("gemini-flash-latest"));
+    vi.stubGlobal("fetch", f);
+    const r = await callStructured(req2);
+    expect(r.model).toBe("gemini-flash-latest");
+    expect((f.mock.calls[1] as unknown as [string])[0]).toBe("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+  });
+
+  it("does not fall back on a bad request, and says when every provider is busy", async () => {
+    setEnv({ GROQ_API_KEY: "g", CEREBRAS_API_KEY: "c" });
+    vi.stubGlobal("fetch", vi.fn(async () => reply(429, {})));
+    await expect(callStructured(req2)).rejects.toThrow(/Cerebras, Groq.*limit/);
+    setEnv({ GROQ_API_KEY: "g", CEREBRAS_API_KEY: "c", AI_FALLBACK: "off" });
+    vi.stubGlobal("fetch", vi.fn(async () => reply(429, {})));
+    await expect(callStructured(req2)).rejects.toThrow(/Cerebras is rate limited/);
+  });
+
+  it("puts the provider of the user's chosen model first", async () => {
+    setEnv({ GROQ_API_KEY: "g", GEMINI_API_KEY: "m" });
+    const f = vi.fn(async () => ok("openai/gpt-oss-20b"));
+    vi.stubGlobal("fetch", f);
+    await callStructured({ ...req2, model: "openai/gpt-oss-20b" });
+    expect((f.mock.calls[0] as unknown as [string])[0]).toContain("api.groq.com");
+  });
+
+  it("retries Gemini schema errors in JSON mode", async () => {
+    setEnv({ GEMINI_API_KEY: "m" });
+    const f = vi.fn().mockResolvedValueOnce(reply(400, { error: { message: "Invalid JSON payload received. Unknown name \"additionalProperties\"" } })).mockResolvedValueOnce(ok("gemini-flash-latest"));
+    vi.stubGlobal("fetch", f);
+    await callStructured(req2);
+    expect(JSON.parse(String((f.mock.calls[1] as unknown as [string, RequestInit])[1].body)).response_format).toEqual({ type: "json_object" });
   });
 });

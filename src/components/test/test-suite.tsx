@@ -8,7 +8,7 @@ import { PreviewGrid, DEFAULT_GRID_SETTINGS, type GridSettings } from "./preview
 import { PrepareForSend } from "./prepare-for-send";
 import { InboxView } from "./inbox-view";
 import { CodeTools } from "./code-tools";
-import { SendTest } from "./send-test";
+import { SendTest, type SmtpState } from "./send-test";
 import { PushToSalesforceDialog } from "@/components/salesforce/push-dialog";
 import { AgentforceChat } from "@/components/salesforce/agentforce-chat";
 
@@ -16,7 +16,7 @@ export interface TestProject { id: string; name: string; html: string; subject: 
 
 const GRID_KEY = "sendable.grid";
 
-export function TestSuite({ project, aiConfigured, smtpConfigured, salesforce, initialTab = "previews" }: { project: TestProject; aiConfigured: boolean; smtpConfigured: boolean; salesforce: { connected: boolean; agent: boolean }; initialTab?: string }) {
+export function TestSuite({ project, aiConfigured, smtp, salesforce, initialTab = "previews" }: { project: TestProject; aiConfigured: boolean; smtp: SmtpState; salesforce: { connected: boolean; agent: boolean }; initialTab?: string }) {
   const [sfOpen, setSfOpen] = React.useState(false);
   const [tab, setTab] = React.useState(initialTab);
   const [html, setHtml] = React.useState(project.html);
@@ -66,7 +66,7 @@ export function TestSuite({ project, aiConfigured, smtpConfigured, salesforce, i
         <TabsContent value="inbox"><InboxView projectId={project.id} html={html} subject={meta.subject} preheader={meta.preheader} onChange={setMeta} /></TabsContent>
         <TabsContent value="checks" forceMount hidden={tab !== "checks"}><PrepareForSend html={html} projectId={project.id} subject={meta.subject} preheader={meta.preheader} aiConfigured={aiConfigured} onGoTo={setTab} /></TabsContent>
         <TabsContent value="tools"><CodeTools projectId={project.id} html={html} onApplied={setHtml} /></TabsContent>
-        <TabsContent value="send"><SendTest projectId={project.id} html={html} subject={meta.subject} configured={smtpConfigured} /></TabsContent>
+        <TabsContent value="send"><SendTest projectId={project.id} html={html} subject={meta.subject} smtp={smtp} /></TabsContent>
         {salesforce.agent && <TabsContent value="agent" forceMount hidden={tab !== "agent"}><AgentforceChat email={{ name: project.name, subject: meta.subject, html }} className="h-[600px]" /></TabsContent>}
       </Tabs>
       {salesforce.connected && <PushToSalesforceDialog open={sfOpen} onOpenChange={setSfOpen} projectId={project.id} name={project.name} />}

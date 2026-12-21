@@ -32,6 +32,12 @@
 
 **AI features:** `/api/ai/generate` turns a brief into a builder design (compact JSON, so it fits small rate limits and always produces email-safe markup), `/api/ai/subjects` suggests subject lines from the plain text, and the actions panel sends targeted prompts to `/api/ai/assist`. Style notes from the browser are passed as `instructions`. The model comes from `user_preferences.ai_model`, validated against the provider's menu in `lib/ai/provider.ts`.
 
+**AI fallback:** `getAiProviders()` returns every provider with a key, main first. `callStructured` tries them in order and moves on after a 429, 502, 503 or 504 (never after a bad request), so one exhausted free tier doesn't stop AI features.
+
+**Test sends:** `smtp_settings` (one row per user, RLS, password AES-GCM encrypted) takes priority over the server's `SMTP_*` env. Settings are verified with an SMTP login before they're saved; `explainSmtpError` turns server errors into fixes.
+
+**Installable app:** `app/manifest.ts` (standalone display) plus a header install button and a full-screen toggle (`components/layout/app-mode.tsx`).
+
 **Accent colours:** `globals.css` computes primary/ring/accent tokens from `--ah/--ac/--al` variables set per `html[data-accent]`. The choice is kept in a cookie (no flash on load) and in `user_preferences.accent` (syncs across devices).
 
 **Personalization:** generic merge tags (`{{ name | default: "x" }}`, `*|NAME|*`, Liquid/Handlebars logic) with lint rules and a sample-data preview on `/personalize`.
@@ -85,6 +91,7 @@ sendable/
 | `email_templates` | id, user_id (NULL = system/demo), category_id, name, description, html, tags, is_system | system rows readable by all; own rows full access |
 | `saved_components` | id, user_id (NULL = system), kind, name, description, html, tags | same pattern as templates |
 | `analysis_reports` | id, user_id, project_id, kind (`validation`/`compatibility`/`ai`/`qa`), score, counts (jsonb), issues (jsonb), summary, html_hash, model | owner all |
+| `smtp_settings` | user_id PK, host, port, secure, username, password_enc, from_address, last_verified_at | owner all |
 | `activity_log` | id, user_id, project_id, action, details jsonb, created_at | owner select/insert |
 | `api_rate_limits` | user_id, bucket, window_start, count | no direct access; `consume_rate_limit()` SECURITY DEFINER function |
 

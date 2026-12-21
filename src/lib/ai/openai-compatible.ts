@@ -20,7 +20,7 @@ export function extractJson(text: string): unknown {
 }
 
 /**
- * Chat Completions call for OpenAI-compatible providers (xAI Grok, Groq).
+ * Chat Completions call for OpenAI-compatible providers (xAI Grok, Gemini, Cerebras, Groq).
  * Asks for strict JSON Schema output; if the model doesn't support that, retries
  * once in JSON mode with the schema in the system prompt. The answer is always
  * re-validated with zod, so a malformed reply is an error, never shown as-is.
@@ -33,13 +33,16 @@ export async function callOpenAiCompatible<T>(p: AiProvider, opts: StructuredReq
     messages: [{ role: "system", content: opts.system }, ...opts.messages],
     // Groq's gpt-oss models spend reasoning tokens against a small free-tier
     // per-minute budget, so keep reasoning lighter than the task's nominal effort.
-    ...(p.id === "groq" && /gpt-oss/.test(opts.model) ? { reasoning_effort: opts.effort === "high" ? "medium" : "low" } : {}),
+    ...((p.id === "groq" || p.id === "cerebras") && /gpt-oss/.test(opts.model) ? { reasoning_effort: opts.effort === "high" ? "medium" : "low" } : {}),
+    // Gemini Flash thinks by default; keep it light so free-tier quota goes further.
+    ...(p.id === "gemini" ? { reasoning_effort: opts.effort === "high" ? "medium" : "low" } : {}),
   };
   const strict = { ...base, response_format: { type: "json_schema", json_schema: { name: "result", strict: true, schema: opts.jsonSchema } } };
   let res = await post(p, strict);
   // Fall back to JSON mode when the model has no structured outputs, or when
   // Groq's strict mode fails to produce schema-valid JSON on this sample.
-  if (res.status === 400 && (/response_format|json_schema|structured/i.test(res.body.error?.message ?? "") || isJsonGenerationFailure(res.body))) {
+  // Gemini rejects some JSON Schema keywords (e.g. additionalProperties) with a generic 400.
+  if (res.status === 400 && (p.id === "gemini" || /response_format|json_schema|structured|schema/i.test(res.body.error?.message ?? "") || isJsonGenerationFailure(res.body))) {
     const system = `${opts.system}\n\nRespond with a single JSON object only, no prose and no code fences, matching this JSON Schema:\n${JSON.stringify(opts.jsonSchema)}`;
     res = await post(p, { ...base, messages: [{ role: "system", content: system }, ...opts.messages], response_format: { type: "json_object" } });
   }

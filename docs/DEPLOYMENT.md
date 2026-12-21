@@ -29,7 +29,9 @@ Every table (`profiles`, `user_preferences`, `projects`, `email_versions`, `anal
 
 ## 2. AI provider
 
-Pick one: Anthropic Claude (`ANTHROPIC_API_KEY`), xAI Grok (`XAI_API_KEY` or `GROK_API_KEY`, from console.x.ai) or Groq (`GROQ_API_KEY`, from console.groq.com, which has a free tier with low per-minute limits). Set `AI_PROVIDER` if more than one key is present. The rest of this section describes Claude.
+Add at least one key. Free tiers: **Google Gemini** (`GEMINI_API_KEY`, create it at aistudio.google.com/apikey; the most room on a free tier), **Cerebras** (`CEREBRAS_API_KEY`, cloud.cerebras.ai) and **Groq** (`GROQ_API_KEY`, console.groq.com; low per-minute limits). Paid: Anthropic Claude (`ANTHROPIC_API_KEY`) and xAI Grok (`XAI_API_KEY`).
+
+With two or more keys, Sendable uses the first as the main provider (or the one named in `AI_PROVIDER`) and automatically retries on the next when one is rate limited or unavailable, so free-tier limits rarely stop work. A good free setup is `GEMINI_API_KEY` plus `GROQ_API_KEY`. The rest of this section describes Claude.
 
 
 Create an API key in the [Claude Console](https://console.anthropic.com) under a workspace with a spend limit you are comfortable with. The key is read only in server code (`src/lib/ai/anthropic.ts` imports `server-only`), so the build fails if anything tries to import it into the browser bundle. Without a key the app still works, the AI tab says AI isn't configured, and the AI routes return `503 ai_not_configured`.
@@ -46,8 +48,9 @@ Models: AI analysis and fixes use `claude-opus-5-5`; the assistant chat uses `cl
    | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | anon or publishable key |
    | `NEXT_PUBLIC_SITE_URL` | yes | production URL, used in auth emails |
-   | `ANTHROPIC_API_KEY`, `XAI_API_KEY`/`GROK_API_KEY` or `GROQ_API_KEY` | one, for AI | mark as **Sensitive** |
-   | `AI_PROVIDER` | no | `anthropic`, `xai` or `groq` |
+   | `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY` | at least one, for AI | mark as **Sensitive**; several give automatic fallback |
+   | `AI_PROVIDER` | no | `anthropic`, `xai`, `gemini`, `cerebras` or `groq` |
+   | `AI_FALLBACK` | no | `off` disables switching providers |
    | `AI_MODEL_ANALYZE`, `AI_MODEL_ASSIST` | no | model overrides |
    | `AI_RATE_LIMIT_PER_HOUR` | no | default 30 per user |
    | `AI_MAX_HTML_BYTES` | no | default 400000 |
@@ -56,8 +59,8 @@ Models: AI analysis and fixes use `claude-opus-5-5`; the assistant chat uses `cl
    | `PROJECT_CREATE_RATE_LIMIT_PER_HOUR` | no | default 100 |
    | `REPORT_RATE_LIMIT_PER_HOUR` | no | QA reports, default 60 |
    | `LIBRARY_WRITE_RATE_LIMIT_PER_HOUR` | no | template and component saves, default 120 |
-   | `INTEGRATION_SECRET_KEY` | for Salesforce | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts stored Salesforce secrets. Mark **Sensitive**; changing it means reconnecting Salesforce |
-   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | for test sends | any SMTP provider. `SMTP_FROM` like `"Sendable Tests <tests@yourdomain.com>"` |
+   | `INTEGRATION_SECRET_KEY` | for Salesforce and in-app mail settings | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts stored Salesforce secrets and SMTP passwords. Mark **Sensitive**; changing it means reconnecting both |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | optional | a server-wide mail account for test sends. Users can connect their own in **Settings › Test sending** instead, with no redeploy. Gmail: `smtp.gmail.com`, port 587, an app password |
    | `TEST_SEND_RATE_LIMIT_PER_HOUR` | no | default 20 |
    | `SALESFORCE_PUSH_RATE_LIMIT_PER_HOUR`, `AGENTFORCE_RATE_LIMIT_PER_HOUR` | no | defaults 60 and 200 |
 

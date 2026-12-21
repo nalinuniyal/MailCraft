@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import { isAiConfigured } from "@/lib/ai/client";
 import { isTestSendConfigured } from "@/lib/mail/smtp";
+import { loadSmtpSummary } from "@/lib/mail/summary";
 import { TestSuite } from "@/components/test/test-suite";
 
 export const metadata: Metadata = { title: "Test email" };
@@ -21,6 +22,7 @@ export default async function TestProjectPage({ params, searchParams }: PageProp
     supabase.from("salesforce_connections").select("agent_id").eq("user_id", user.id).maybeSingle(),
   ]);
   if (!project) notFound();
+  const { summary: smtp, tableMissing } = await loadSmtpSummary(supabase, user.id);
   const initialTab = typeof tab === "string" && TABS.includes(tab) && (tab !== "agent" || sf?.agent_id) ? tab : "previews";
-  return <TestSuite key={project.id} project={project} aiConfigured={isAiConfigured()} smtpConfigured={isTestSendConfigured()} salesforce={{ connected: !!sf, agent: !!sf?.agent_id }} initialTab={initialTab} />;
+  return <TestSuite key={project.id} project={project} aiConfigured={isAiConfigured()} smtp={{ account: smtp, server: isTestSendConfigured(), tableMissing }} salesforce={{ connected: !!sf, agent: !!sf?.agent_id }} initialTab={initialTab} />;
 }

@@ -139,6 +139,16 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Grid items default to min-width:auto, so one long unbroken word (a name,
+   * a URL, pasted text) would stretch the whole column off screen. */
+  .grid > * {
+    min-width: 0;
+  }
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
+  }
   html,
   body {
     height: 100%;

@@ -105,6 +105,18 @@ export type SalesforceConnectionRow = {
   created_at: string;
   updated_at: string;
 }
+export type SmtpSettingsRow = {
+  user_id: string;
+  host: string;
+  port: number;
+  secure: boolean;
+  username: string | null;
+  password_enc: string | null;
+  from_address: string;
+  last_verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
 export type ActivityRow = { id: number; user_id: string; project_id: string | null; action: string; details: Json; created_at: string }
 
 export type Database = {
@@ -124,6 +136,7 @@ export type Database = {
         { foreignKeyName: "analysis_reports_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
       ]>;
       salesforce_connections: Table<SalesforceConnectionRow, { my_domain_url: string; client_id: string; client_secret_enc: string; agent_id?: string | null; folder_id?: string | null; org_name?: string | null; last_verified_at?: string | null; merge_map?: Json | null; user_id?: string }>;
+      smtp_settings: Table<SmtpSettingsRow, { host: string; port?: number; secure?: boolean; username?: string | null; password_enc?: string | null; from_address: string; last_verified_at?: string | null; user_id?: string }>;
       activity_log: Table<ActivityRow, { action: string; project_id?: string | null; details?: Json; user_id?: string }>;
     };
     Views: Record<string, never>;
