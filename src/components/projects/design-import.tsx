@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Code2, FileImage, Frame, LayoutPanelTop, Loader2, Upload } from "lucide-react";
+import { Code2, FileImage, Link2, LayoutPanelTop, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,7 @@ export function DesignImport({ name, onDone, onCancel }: { name: string; onDone:
   const router = useRouter();
   const [file, setFile] = React.useState<DesignFile | null>(null);
   const [reading, setReading] = React.useState(false);
-  const [figmaUrl, setFigmaUrl] = React.useState("");
+  const [linkUrl, setLinkUrl] = React.useState("");
   const [figmaNeedsToken, setFigmaNeedsToken] = React.useState(false);
   const [output, setOutput] = React.useState<Output>("html");
   const [notes, setNotes] = React.useState("");
@@ -41,20 +41,26 @@ export function DesignImport({ name, onDone, onCancel }: { name: string; onDone:
     setFile(r.file);
   }
 
-  async function loadFigma() {
+  async function loadLink() {
     setReading(true);
     setFigmaNeedsToken(false);
     try {
-      const res = await fetch("/api/figma/frame", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: figmaUrl.trim() }) });
+      const res = await fetch("/api/design/link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: linkUrl.trim() }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.code === "figma_not_connected") setFigmaNeedsToken(true);
-        return void toast.error(json.error ?? `Figma request failed (${res.status})`);
+        return void toast.error(json.error ?? `Couldn't load the link (${res.status})`);
       }
-      const blob = await (await fetch(json.dataUrl)).blob();
-      const r = await readDesignFile(new File([blob], `${json.name || "Figma frame"}.jpg`, { type: blob.type }));
+      // Decode by hand: the app's security policy doesn't allow fetch() on data: URLs.
+      const m = /^data:([^;]+);base64,(.*)$/.exec(String(json.dataUrl ?? ""));
+      if (!m) return void toast.error("The link didn't return a readable file.");
+      const bin = atob(m[2]);
+      const blob = new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))], { type: m[1] });
+      const ext = blob.type === "application/pdf" ? "pdf" : blob.type === "image/svg+xml" ? "svg" : blob.type.split("/")[1] || "png";
+      const r = await readDesignFile(new File([blob], `${json.name || "Linked design"}.${ext}`, { type: blob.type }));
       if (!r.ok) return void toast.error(r.error);
       setFile(r.file);
+      if (json.note) toast.message(json.note);
     } finally {
       setReading(false);
     }
@@ -121,7 +127,7 @@ export function DesignImport({ name, onDone, onCancel }: { name: string; onDone:
           ) : (
             <>
               <p className="font-medium">Drop a design file or click to browse</p>
-              <p className="text-muted-foreground text-xs">Figma or Sketch export (PNG, JPG, WebP, SVG), a PDF, or an HTML/.eml email · up to 25 MB</p>
+              <p className="text-muted-foreground text-xs">A design export from Figma, Adobe XD, Sketch, Canva or Photoshop (PNG, JPG, WebP, SVG or PDF), or an HTML/.eml email · up to 25 MB</p>
             </>
           )}
         </div>
@@ -129,14 +135,15 @@ export function DesignImport({ name, onDone, onCancel }: { name: string; onDone:
       </div>
 
       <div className="grid gap-1.5">
-        <Label htmlFor="figma-url" className="flex items-center gap-1.5"><Frame className="size-3.5" /> Or paste a Figma link</Label>
+        <Label htmlFor="figma-url" className="flex items-center gap-1.5"><Link2 className="size-3.5" /> Or paste a design link</Label>
         <div className="flex gap-2">
-          <Input id="figma-url" value={figmaUrl} onChange={(e) => setFigmaUrl(e.target.value)} placeholder="https://www.figma.com/design/…?node-id=12-34" className="min-w-0" />
-          <Button type="button" variant="outline" disabled={reading || !figmaUrl.trim()} onClick={() => void loadFigma()}>Load frame</Button>
+          <Input id="figma-url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="Figma, Adobe XD, Google Drive, Dropbox, or an image/PDF link" className="min-w-0" />
+          <Button type="button" variant="outline" disabled={reading || !linkUrl.trim()} onClick={() => void loadLink()} data-testid="design-link-load">Load</Button>
         </div>
         <p className="text-muted-foreground text-xs">
-          In Figma, right-click the email frame → Copy link to selection.{" "}
-          {figmaNeedsToken ? <Link href="/settings#figma" className="text-primary font-medium hover:underline">Connect Figma in Settings</Link> : "Needs a Figma token in Settings (one-time)."}
+          Figma: right-click the email frame → Copy link to selection (needs a token in Settings, one-time).{" "}
+          {figmaNeedsToken && <Link href="/settings#figma" className="text-primary font-medium hover:underline">Connect Figma in Settings. </Link>}
+          Other links must be public. Adobe XD only shares a preview image, so for the best result export artboards as PNG or PDF and upload them.
         </p>
       </div>
 

@@ -17,7 +17,7 @@ export function FigmaCard({ connectedAs, tableMissing }: { connectedAs: string |
     const r = await saveFigmaToken(token);
     if (!r.ok) return void toast.error(r.error);
     setToken("");
-    toast.success(`Figma connected as ${r.data.user}`);
+    toast.success(r.data.user ? `Figma connected as ${r.data.user}` : "Figma token saved. It is checked when you load your first frame.");
     router.refresh();
   });
   const remove = () => start(async () => {

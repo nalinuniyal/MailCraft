@@ -7,6 +7,7 @@ describe("parseFigmaUrl", () => {
     expect(parseFigmaUrl("https://www.figma.com/design/AbCdEf123456/My-Email?node-id=12-34&t=x")).toEqual({ fileKey: "AbCdEf123456", nodeId: "12:34" });
     expect(parseFigmaUrl("https://figma.com/file/AbCdEf123456/x")).toEqual({ fileKey: "AbCdEf123456", nodeId: null });
     expect(parseFigmaUrl("https://www.figma.com/proto/AbCdEf123456/x?node-id=1%3A2")?.nodeId).toBe("1:2");
+    expect(parseFigmaUrl("https://www.figma.com/site/9SQrCKEBvZLCoun0zkEZrd/Email?node-id=0-1")).toEqual({ fileKey: "9SQrCKEBvZLCoun0zkEZrd", nodeId: "0:1" });
   });
   it("rejects other hosts and junk", () => {
     expect(parseFigmaUrl("https://evil.com/design/AbCdEf123456/x")).toBeNull();

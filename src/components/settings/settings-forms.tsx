@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { changePassword, exportMyData, savePreferences, saveProfile, saveAccent, saveAvatar } from "@/lib/actions/settings";
 import { ACCENTS, setAccentClient, type AccentId } from "@/lib/theme/accents";
@@ -23,7 +22,7 @@ import type { PreferencesRow } from "@/lib/types/database";
 type Prefs = Pick<PreferencesRow, "theme" | "editor_font_size" | "editor_word_wrap" | "editor_minimap" | "autosave" | "default_viewport">;
 
 
-export function SettingsForms({ profile, prefs, accent, system }: { profile: ProfileInfo; prefs: Prefs; accent: AccentId; system: { aiEnabled: boolean; aiPerHour: number; linksPerHour: number } }) {
+export function SettingsForms({ profile, prefs, accent }: { profile: ProfileInfo; prefs: Prefs; accent: AccentId }) {
   return (
     <div className="grid gap-5">
       <ProfileCard profile={profile} />
@@ -31,14 +30,6 @@ export function SettingsForms({ profile, prefs, accent, system }: { profile: Pro
       <PreferencesCard initial={prefs} />
       <DisplayCard />
       <PasswordCard />
-      <Card>
-        <CardHeader><CardTitle>Workspace limits</CardTitle><CardDescription>Set by this deployment&apos;s environment.</CardDescription></CardHeader>
-        <CardContent className="grid gap-2 text-sm">
-          <p className="flex items-center justify-between">AI features {system.aiEnabled ? <Badge variant="success">On</Badge> : <Badge variant="outline">Off</Badge>}</p>
-          <p className="flex items-center justify-between">AI requests per hour <span className="tabular-nums">{system.aiPerHour}</span></p>
-          <p className="flex items-center justify-between">Link checks per hour <span className="tabular-nums">{system.linksPerHour}</span></p>
-        </CardContent>
-      </Card>
       <DataCard />
     </div>
   );

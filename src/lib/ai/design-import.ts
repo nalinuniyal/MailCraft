@@ -63,7 +63,8 @@ export function parseImageDataUrl(url: string): { mediaType: "image/png" | "imag
 /* ---------------- Figma ---------------- */
 
 /**
- * Reads a Figma link: file key and node id. Accepts /file/, /design/ and /proto/
+ * Reads a Figma link: file key and node id. Accepts /file/, /design/, /proto/,
+ * /site/ (Figma Sites), /slides/, /board/ (FigJam), /make/ and /buzz/
  * URLs; node-id may use "-" (new URLs) or ":" (API form).
  */
 export function parseFigmaUrl(raw: string): { fileKey: string; nodeId: string | null } | null {
@@ -74,7 +75,7 @@ export function parseFigmaUrl(raw: string): { fileKey: string; nodeId: string | 
     return null;
   }
   if (!/(^|\.)figma\.com$/i.test(u.hostname)) return null;
-  const m = /^\/(?:file|design|proto)\/([A-Za-z0-9]{10,64})(?:\/|$)/.exec(u.pathname);
+  const m = /^\/(?:file|design|proto|site|slides|board|make|buzz)\/([A-Za-z0-9]{10,64})(?:\/|$)/.exec(u.pathname);
   if (!m) return null;
   const node = u.searchParams.get("node-id");
   const nodeId = node && /^\d+[-:]\d+$/.test(node) ? node.replace("-", ":") : null;

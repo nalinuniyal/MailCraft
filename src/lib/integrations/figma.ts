@@ -5,7 +5,8 @@ import "server-only";
  * token belongs to, a file's first frame, and a PNG/JPG render of a frame.
  */
 const API = "https://api.figma.com/v1";
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+/** Keeps the JSON response under Vercel's 4.5 MB limit once base64-encoded. */
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
 export class FigmaError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -55,20 +56,26 @@ export async function renderFigmaFrame(token: string, fileKey: string, nodeId: s
     const nodes = await figma<{ nodes: Record<string, { document?: Node } | null> }>(token, `/files/${fileKey}/nodes?ids=${encodeURIComponent(id)}&depth=1`);
     name = nodes.nodes[id]?.document?.name ?? name;
   }
-  const img = await figma<{ err: string | null; images: Record<string, string | null> }>(token, `/images/${fileKey}?ids=${encodeURIComponent(id)}&format=jpg&scale=1`);
-  const url = img.images[id];
-  if (img.err || !url) throw new FigmaError("Figma couldn't render that frame. Pick a frame (not a page) and copy its link.");
-  const parsed = new URL(url);
-  if (parsed.protocol !== "https:") throw new FigmaError("Figma returned an unexpected image link.", 502);
-  let res: Response;
-  try {
-    res = await fetch(parsed, { signal: AbortSignal.timeout(30_000), cache: "no-store" });
-  } catch {
-    throw new FigmaError("Couldn't download the rendered frame from Figma.", 502);
+  // Render at 1x; if that's too heavy to send back, try smaller scales.
+  let res: Response | null = null;
+  let buf: Uint8Array | null = null;
+  for (const scale of [1, 0.6, 0.4]) {
+    const img = await figma<{ err: string | null; images: Record<string, string | null> }>(token, `/images/${fileKey}?ids=${encodeURIComponent(id)}&format=jpg&scale=${scale}`);
+    const url = img.images[id];
+    if (img.err || !url) throw new FigmaError("Figma couldn't render that frame. Pick a frame (not a page) and copy its link.");
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") throw new FigmaError("Figma returned an unexpected image link.", 502);
+    try {
+      res = await fetch(parsed, { signal: AbortSignal.timeout(30_000), cache: "no-store" });
+    } catch {
+      throw new FigmaError("Couldn't download the rendered frame from Figma.", 502);
+    }
+    if (!res.ok) throw new FigmaError("Couldn't download the rendered frame from Figma.", 502);
+    buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.byteLength <= MAX_IMAGE_BYTES) break;
+    buf = null;
   }
-  if (!res.ok) throw new FigmaError("Couldn't download the rendered frame from Figma.", 502);
-  const buf = new Uint8Array(await res.arrayBuffer());
-  if (buf.byteLength > MAX_IMAGE_BYTES) throw new FigmaError("That frame is very large. Select just the email frame, or export it as a PNG and upload the file instead.");
+  if (!res || !buf) throw new FigmaError("That frame is very large. Select just the email frame, or export it as a PNG and upload the file instead.");
   const type = res.headers.get("content-type")?.startsWith("image/png") ? "image/png" : "image/jpeg";
   return { dataUrl: `data:${type};base64,${Buffer.from(buf).toString("base64")}`, name };
 }

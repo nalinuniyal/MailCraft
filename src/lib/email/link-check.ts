@@ -108,3 +108,40 @@ export async function checkMany(items: { url: string; kind: "link" | "image" }[]
   );
   return out;
 }
+
+/**
+ * GET a public URL (SSRF-guarded, redirects re-checked, size-capped) and return
+ * its bytes. Used for design links: images, PDFs and share pages.
+ */
+export async function fetchPublic(raw: string, opts: { maxBytes: number; timeoutMs?: number; accept?: string }): Promise<{ url: string; status: number; type: string; bytes: Uint8Array }> {
+  let current = raw;
+  for (let hop = 0; hop < 5; hop++) {
+    const url = await assertPublicUrl(current);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 15000);
+    try {
+      const res = await undiciFetch(url, { dispatcher: guardedAgent, method: "GET", redirect: "manual", signal: ctrl.signal, headers: { "user-agent": "Mozilla/5.0 (compatible; SendableDesignImport/1.0)", accept: opts.accept ?? "*/*" } });
+      if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
+        await res.body?.cancel();
+        current = new URL(res.headers.get("location")!, url).toString();
+        continue;
+      }
+      const declared = Number(res.headers.get("content-length") ?? 0);
+      if (declared > opts.maxBytes) { await res.body?.cancel(); throw new Error("too-large"); }
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      for await (const chunk of res.body ?? []) {
+        size += chunk.byteLength;
+        if (size > opts.maxBytes) { ctrl.abort(); throw new Error("too-large"); }
+        chunks.push(chunk);
+      }
+      const bytes = new Uint8Array(size);
+      let at = 0;
+      for (const c of chunks) { bytes.set(c, at); at += c.byteLength; }
+      return { url: current, status: res.status, type: (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase(), bytes };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new Error("Too many redirects");
+}

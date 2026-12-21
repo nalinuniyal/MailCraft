@@ -14,14 +14,16 @@ export async function saveFigmaToken(token: string): Promise<ActionResult<{ user
   const t = z.string().trim().min(20, "Paste the whole token.").max(200).regex(/^[A-Za-z0-9_-]+$/, "That doesn't look like a Figma token.").safeParse(token);
   if (!t.success) return { ok: false, error: t.error.issues[0].message };
   if (!isSecretKeyConfigured()) return { ok: false, error: "The server has no INTEGRATION_SECRET_KEY, so it can't store tokens safely. Ask your administrator to add it." };
-  let who: string;
+  // Tokens made with only "File content: Read" can't read the profile (/v1/me), so a
+  // failed lookup isn't a bad token. The token is checked for real when a frame loads.
+  let who = "";
   try {
     who = await figmaMe(t.data);
   } catch (e) {
-    return { ok: false, error: e instanceof FigmaError ? e.message : "Couldn't check the token with Figma." };
+    if (e instanceof FigmaError && e.status === 429) return { ok: false, error: e.message };
   }
   const supabase = await createClient();
-  const { error } = await supabase.from("figma_settings").upsert({ user_id: user.id, token_enc: await encryptSecret(t.data), figma_user: who.slice(0, 200) });
+  const { error } = await supabase.from("figma_settings").upsert({ user_id: user.id, token_enc: await encryptSecret(t.data), figma_user: who ? who.slice(0, 200) : null });
   if (error) return { ok: false, error: /figma_settings/.test(error.message) ? upgradeMsg : error.message };
   revalidatePath("/settings");
   return { ok: true, data: { user: who } };

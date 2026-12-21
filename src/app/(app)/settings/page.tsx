@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { SettingsForms } from "@/components/settings/settings-forms";
-import { isAiConfigured } from "@/lib/ai/client";
-import { envInt } from "@/lib/rate-limit";
 import { DEFAULT_ACCENT, isAccent } from "@/lib/theme/accents";
 import { loadSmtpSummary } from "@/lib/mail/summary";
 import { isTestSendConfigured } from "@/lib/mail/smtp";
@@ -33,11 +31,6 @@ export default async function SettingsPage() {
         profile={{ email: user.email ?? "", displayName: profile?.display_name ?? "", firstName: names?.first_name ?? "", lastName: names?.last_name ?? "", avatarUrl: names?.avatar_url ?? null }}
         accent={isAccent(extra?.accent) ? extra.accent : DEFAULT_ACCENT}
         prefs={prefs ?? { theme: "light", editor_font_size: 13, editor_word_wrap: false, editor_minimap: true, autosave: true, default_viewport: "desktop" }}
-        system={{
-          aiEnabled: isAiConfigured(),
-          aiPerHour: envInt("AI_RATE_LIMIT_PER_HOUR", 30),
-          linksPerHour: envInt("LINK_CHECK_RATE_LIMIT_PER_HOUR", 20),
-        }}
       />
       <section id="test-sending" className="bg-card scroll-mt-20 space-y-4 rounded-xl border p-6">
         <div>

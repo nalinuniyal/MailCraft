@@ -103,7 +103,7 @@ function NewEmailForm({ initialMode, onDone }: { initialMode: NewEmailMode; onDo
           <Input id="new-email-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Spring sale newsletter" maxLength={120} autoFocus />
         </div>
         <Tabs value={mode} onValueChange={(v) => setMode(v as NewEmailMode)}>
-          <TabsList className="grid h-auto w-full grid-cols-3 gap-0.5 sm:grid-cols-6 [&>button]:h-8">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-0.5 [&>button]:h-8 [&>button]:min-w-0">
             <TabsTrigger value="builder"><LayoutPanelTop /> Drag &amp; drop</TabsTrigger>
             <TabsTrigger value="ai"><Sparkles /> AI</TabsTrigger>
             <TabsTrigger value="design" data-testid="tab-design"><ImageUp /> Design</TabsTrigger>

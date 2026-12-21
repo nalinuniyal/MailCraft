@@ -25,7 +25,7 @@ export async function readDesignFile(file: File): Promise<DesignFileResult> {
   if (file.size === 0) return { ok: false, error: "The file is empty." };
   if (file.size > MAX_FILE_BYTES) return { ok: false, error: "The file is larger than 25 MB. Export at 1x scale, or just the email frame." };
   if (lower.endsWith(".fig")) return { ok: false, error: "Figma files can't be read directly. In Figma, select the email frame and either Export it as PNG, or use Copy link to selection and paste the link here." };
-  if (lower.endsWith(".psd") || lower.endsWith(".sketch") || lower.endsWith(".xd")) return { ok: false, error: "Export the design as PNG or PDF first, then upload that." };
+  if (/\.(psd|sketch|xd|ai|indd|afdesign|cdr)$/.test(lower)) return { ok: false, error: "That app's own file format can't be read in the browser. Export the email design as PNG or PDF (in Adobe XD: File → Export → PNG; Photoshop/Illustrator: Export As → PNG or Save as PDF), then upload that." };
   try {
     if (/\.(html?|txt)$/.test(lower) || file.type === "text/html") return htmlResult(file.name, await file.text());
     if (lower.endsWith(".eml") || file.type === "message/rfc822") {
