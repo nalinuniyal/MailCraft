@@ -35,7 +35,7 @@ test("personalize: own test data table drives the AMPscript preview", async ({ p
 test("profile photo, initials, Figma card and OS shortcuts", async ({ page }) => {
   const errors = watchErrors(page);
   await signUp(page);
-  await page.goto("/settings");
+  await page.goto("/profile");
   await page.fill("#s-first", "Ada");
   await page.fill("#s-last", "Lovelace");
   await page.click("[data-testid=save-profile]");
@@ -46,6 +46,7 @@ test("profile photo, initials, Figma card and OS shortcuts", async ({ page }) =>
   await page.setInputFiles("[data-testid=avatar-input]", { name: "me.png", mimeType: "image/png", buffer: png });
   await expect(page.locator("[data-testid=header-avatar] img")).toBeVisible();
 
+  await page.goto("/settings");
   await expect(page.locator("[data-testid=figma-card]")).toContainText("Personal access token");
   // No AI vendor or model names anywhere in Settings.
   await expect(page.locator("main")).not.toContainText(/Groq|Gemini|Cerebras|Claude|Grok|GPT|Anthropic/);

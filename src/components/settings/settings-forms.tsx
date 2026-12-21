@@ -22,15 +22,24 @@ import type { PreferencesRow } from "@/lib/types/database";
 type Prefs = Pick<PreferencesRow, "theme" | "editor_font_size" | "editor_word_wrap" | "editor_minimap" | "autosave" | "default_viewport">;
 
 
-export function SettingsForms({ profile, prefs, accent }: { profile: ProfileInfo; prefs: Prefs; accent: AccentId }) {
+/** Workspace settings: the editor, and your data. Personal things live on the Profile page. */
+export function SettingsForms({ prefs }: { prefs: Prefs }) {
   return (
-    <div className="grid gap-5">
+    <div className="stagger grid gap-5">
+      <PreferencesCard initial={prefs} />
+      <DataCard />
+    </div>
+  );
+}
+
+/** Profile page: photo and name, colours, display, password. */
+export function ProfileForms({ profile, accent }: { profile: ProfileInfo; accent: AccentId }) {
+  return (
+    <div className="stagger grid gap-5">
       <ProfileCard profile={profile} />
       <AccentCard initial={accent} />
-      <PreferencesCard initial={prefs} />
       <DisplayCard />
       <PasswordCard />
-      <DataCard />
     </div>
   );
 }

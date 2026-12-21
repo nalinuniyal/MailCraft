@@ -20,7 +20,9 @@ const TILE_CLIENTS = ["Apple Mail", "Outlook", "Gmail", "iPhone", "Android", "Ya
 
 export default function Home() {
   return (
-    <div className="min-h-svh">
+    <div className="relative min-h-svh overflow-hidden">
+      <div className="auth-blob pointer-events-none absolute -top-40 -right-40 -z-10 size-[36rem] rounded-full bg-[color-mix(in_oklch,var(--primary)_18%,transparent)] blur-3xl" />
+      <div className="auth-blob pointer-events-none absolute top-60 -left-40 -z-10 size-[30rem] rounded-full bg-[color-mix(in_oklch,var(--primary)_10%,#22d3ee_8%)] blur-3xl [animation-delay:-7s]" />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <Logo />
         <div className="flex gap-2">
@@ -31,7 +33,7 @@ export default function Home() {
 
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pt-12 pb-20 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
-          <div>
+          <div className="stagger">
             <p className="bg-accent text-accent-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"><Check className="size-3.5" /> Build. Test. Send.</p>
             <h1 className="mt-5 text-4xl leading-[1.08] font-extrabold tracking-tight md:text-6xl">Emails that are ready before you hit send.</h1>
             <p className="text-muted-foreground mt-5 max-w-xl text-lg leading-relaxed">{BRAND.description}</p>
@@ -40,16 +42,16 @@ export default function Home() {
               <Button asChild size="lg" variant="outline"><Link href="/login">Sign in</Link></Button>
             </div>
           </div>
-          <div className="relative">
+          <div className="auth-rise relative [animation-delay:200ms]">
             <div className="bg-accent/60 absolute -inset-6 -z-10 rounded-[2rem] blur-2xl" />
-            <div className="bg-card rounded-2xl border p-4 shadow-xl">
+            <div className="auth-float bg-card rounded-2xl border p-4 shadow-xl [animation-duration:7s]">
               <div className="mb-3 flex items-center gap-1.5">
                 <span className="size-2.5 rounded-full bg-[#ff5f57]" /><span className="size-2.5 rounded-full bg-[#febc2e]" /><span className="size-2.5 rounded-full bg-[#28c840]" />
                 <span className="text-muted-foreground ml-2 text-xs font-medium">Inbox previews</span>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 {TILE_CLIENTS.map((c, i) => (
-                  <div key={c} className="overflow-hidden rounded-lg border">
+                  <div key={c} className="overflow-hidden rounded-lg border transition-transform duration-300 hover:-translate-y-1">
                     <div className={i % 3 === 1 ? "bg-[#1f1f1f] p-2" : "bg-white p-2"}>
                       <div className="h-2 w-10 rounded bg-primary/70" />
                       <div className={i % 3 === 1 ? "mt-2 h-10 rounded bg-[#2b2b2b]" : "mt-2 h-10 rounded bg-slate-100"} />
@@ -66,9 +68,9 @@ export default function Home() {
         </section>
 
         <section className="bg-sidebar border-y">
-          <div className="mx-auto grid max-w-6xl gap-4 px-6 py-16 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="stagger mx-auto grid max-w-6xl gap-4 px-6 py-16 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map((f) => (
-              <div key={f.title} className="bg-card rounded-xl border p-5">
+              <div key={f.title} className="lift bg-card rounded-xl border p-5">
                 <span className="bg-accent text-accent-foreground flex size-9 items-center justify-center rounded-lg"><f.icon className="size-[18px]" /></span>
                 <h3 className="mt-4 font-semibold">{f.title}</h3>
                 <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{f.body}</p>

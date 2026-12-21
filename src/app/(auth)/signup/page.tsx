@@ -8,9 +8,10 @@ export const metadata: Metadata = { title: "Create account" };
 export default function SignupPage() {
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Create your account</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Your projects and templates are private to you.</p>
+      <div className="auth-rise">
+        <p className="text-primary text-sm font-semibold">Free to start</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">Create your account</h1>
+        <p className="text-muted-foreground mt-2 text-sm">Your emails, templates and test data stay private to you.</p>
       </div>
       <AuthForm
         action={signUp}
@@ -21,8 +22,8 @@ export default function SignupPage() {
           { name: "password", label: "Password", type: "password", autoComplete: "new-password", placeholder: "At least 8 characters" },
         ]}
       />
-      <p className="text-muted-foreground text-sm">
-        Already have an account? <Link href="/login" className="text-foreground underline-offset-4 hover:underline">Sign in</Link>
+      <p className="auth-rise text-muted-foreground text-sm" style={{ animationDelay: "360ms" }}>
+        Already have an account? <Link href="/login" className="text-primary font-medium underline-offset-4 hover:underline">Sign in</Link>
       </p>
     </div>
   );

@@ -1,34 +1,22 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { BRAND } from "@/lib/brand";
-import { EMAIL_CLIENTS } from "@/lib/rendering/clients";
-
-const POINTS = [
-  `Preview in ${EMAIL_CLIENTS.length} email clients, light and dark`,
-  "Accessibility, link, image and spam checks",
-  "AI fixes you review before they apply",
-  "Send to Salesforce or to real inboxes",
-];
+import { AuthShowcase } from "@/components/auth/auth-showcase";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="grid min-h-svh lg:grid-cols-[1fr_1fr]">
-      <div className="flex flex-col p-6 md:p-10">
-        <Link href="/" className="w-fit"><Logo /></Link>
-        <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-sm">{children}</div>
+    <div className="grid min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <div className="relative flex flex-col overflow-hidden p-6 md:p-10">
+        {/* Soft colour wash behind the form */}
+        <div className="pointer-events-none absolute -top-40 -left-40 size-[30rem] rounded-full bg-[color-mix(in_oklch,var(--primary)_14%,transparent)] blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(color-mix(in_oklch,var(--foreground)_7%,transparent)_1px,transparent_1px)] [mask-image:linear-gradient(to_bottom,black,transparent_70%)] bg-[size:22px_22px]" />
+        <Link href="/" className="auth-rise relative w-fit"><Logo /></Link>
+        <div className="relative flex flex-1 items-center justify-center py-10">
+          <div className="bg-card/80 w-full max-w-[420px] rounded-2xl border p-7 shadow-[0_20px_60px_-20px_color-mix(in_oklch,var(--primary)_30%,transparent)] backdrop-blur-xl md:p-9">{children}</div>
         </div>
+        <p className="text-muted-foreground relative text-center text-xs">© {new Date().getFullYear()} Sendable</p>
       </div>
-      <aside className="relative hidden overflow-hidden bg-primary text-primary-foreground lg:block">
-        <div className="relative flex h-full flex-col justify-center gap-8 p-14">
-          <h2 className="max-w-md text-4xl leading-tight font-extrabold tracking-tight">{BRAND.tagline}.</h2>
-          <ul className="max-w-md space-y-3.5 text-[15px] text-primary-foreground/90">
-            {POINTS.map((p) => (
-              <li key={p} className="flex items-start gap-3"><span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15"><Check className="size-3.5" /></span>{p}</li>
-            ))}
-          </ul>
-        </div>
+      <aside className="relative hidden bg-[linear-gradient(135deg,color-mix(in_oklch,var(--primary)_92%,black),color-mix(in_oklch,var(--primary)_55%,#0b1020))] text-white lg:block">
+        <AuthShowcase />
       </aside>
     </div>
   );

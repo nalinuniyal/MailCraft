@@ -6,6 +6,7 @@ import { AppSidebar, SidebarNav } from "./app-sidebar";
 import { ThemeToggle } from "./theme-toggle";
 import { AppModeButtons } from "./app-mode";
 import { UserMenu } from "./user-menu";
+import { RememberUser } from "@/components/auth/remember-user";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Logo } from "@/components/brand/logo";
@@ -64,6 +65,7 @@ export function AppShell({
           <AppModeButtons />
           <ThemeToggle />
           <UserMenu {...user} />
+          <RememberUser email={user.email} firstName={user.firstName} lastName={user.lastName} name={user.name} />
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">{children}</main>
       </div>

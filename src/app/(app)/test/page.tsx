@@ -25,7 +25,7 @@ export default async function TestIndexPage() {
       {projects.length === 0 ? (
         <EmptyState icon={Mail} title="No emails yet" description="Create an email or upload your HTML first, then test it here." />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
             <Link key={p.id} href={`/test/${p.id}`} className="bg-card hover:border-primary/50 group flex flex-col gap-3 rounded-xl border p-4 transition hover:shadow-sm">
               <div className="flex items-center gap-3">

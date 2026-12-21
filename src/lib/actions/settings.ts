@@ -22,6 +22,7 @@ export async function savePreferences(input: z.input<typeof Prefs>): Promise<Act
   const { error } = await supabase.from("user_preferences").upsert({ user_id: user.id, ...parsed.data });
   if (error) return { ok: false, error: error.message };
   revalidatePath("/settings");
+  revalidatePath("/profile");
   return { ok: true, data: undefined };
 }
 

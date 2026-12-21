@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Reset password" };
 export default function ForgotPasswordPage() {
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Reset your password</h1>
+      <div className="auth-rise">
+        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Reset your password</h1>
         <p className="text-muted-foreground mt-1 text-sm">We&apos;ll email you a secure reset link.</p>
       </div>
       <AuthForm action={requestPasswordReset} submitLabel="Send reset link" fields={[{ name: "email", label: "Email", type: "email", autoComplete: "email" }]} />

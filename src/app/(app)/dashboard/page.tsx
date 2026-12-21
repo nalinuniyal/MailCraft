@@ -5,7 +5,7 @@ import { FileCheck2, AlertTriangle, ArrowRight, Mail, MonitorSmartphone } from "
 import { getDashboardData } from "@/lib/data/dashboard";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { QuickActions } from "@/components/dashboard/quick-actions";
-import { TipOfTheDay } from "@/components/tips/tips-list";
+import { TipsCarousel } from "@/components/tips/tips-list";
 import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,10 +15,10 @@ import { formatBytes } from "@/lib/utils";
 export const metadata: Metadata = { title: "Home" };
 
 export default async function DashboardPage() {
-  const { stats, recent, reports } = await getDashboardData();
+  const { stats, recent, reports, tips } = await getDashboardData();
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-8 p-4 md:p-8">
+    <div className="stagger mx-auto grid max-w-6xl gap-8 p-4 md:p-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight md:text-3xl">What are you sending today?</h1>
         <p className="text-muted-foreground mt-1.5">Start an email, or pick up where you left off.</p>
@@ -26,7 +26,7 @@ export default async function DashboardPage() {
 
       <QuickActions />
 
-      <TipOfTheDay />
+      <TipsCarousel tips={tips} />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>

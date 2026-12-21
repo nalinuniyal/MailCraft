@@ -15,9 +15,9 @@ const ACTIONS = [
 export function QuickActions() {
   const [open, setOpen] = React.useState(false);
   const [mode, setMode] = React.useState<NewEmailMode>("builder");
-  const cls = "bg-card hover:border-primary/50 hover:shadow-md group flex flex-col items-start gap-4 rounded-2xl border p-5 text-left transition-all";
+  const cls = "lift bg-card hover:border-primary/50 group flex flex-col items-start gap-4 rounded-2xl border p-5 text-left transition-all";
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {ACTIONS.map((a) => (
         <button key={a.mode} type="button" className={cls} onClick={() => { setMode(a.mode); setOpen(true); }}>
           <span className="bg-accent text-accent-foreground flex size-10 items-center justify-center rounded-xl"><a.icon className="size-5" /></span>

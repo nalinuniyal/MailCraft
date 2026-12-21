@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { emailTips } from "@/lib/email/tips";
 
 export type DashboardStats = {
   projects: number;
@@ -38,7 +39,13 @@ export async function getDashboardData() {
     if (bucket) bucket.count++;
   }
 
+  // Tips worked out automatically from the two most recently edited emails.
+  const tips = (recent.data ?? []).slice(0, 2).flatMap((p) =>
+    emailTips(p.html).slice(0, 3).map((t) => ({ area: t.area, title: t.title, detail: t.detail, about: p.name, href: `/studio/${p.id}` })),
+  );
+
   return {
+    tips,
     stats: stats.data as unknown as DashboardStats,
     recent: (recent.data ?? []).map((p) => ({ id: p.id, name: p.name, updated_at: p.updated_at, size: new TextEncoder().encode(p.html).length })),
     reports: (reports.data ?? []) as unknown as {

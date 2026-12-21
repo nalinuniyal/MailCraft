@@ -34,11 +34,12 @@ test("blocks and personalization preview render", async ({ page }) => {
 
 test("settings: save profile and export data", async ({ page }) => {
   await signUp(page);
-  await page.goto("/settings");
+  await page.goto("/profile");
   await page.fill("#s-first", "E2E");
   await page.fill("#s-last", "Person");
   await page.click("[data-testid=save-profile]");
   await expect(page.getByText("Profile saved")).toBeVisible();
+  await page.goto("/settings");
   const download = page.waitForEvent("download");
   await page.click("[data-testid=export-data]");
   const file = await download;

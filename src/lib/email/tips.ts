@@ -162,4 +162,12 @@ export const GENERAL_TIPS: Omit<Tip, "id">[] = [
   { area: "content", title: "Test with real data", detail: "Load a few real subscriber rows on the Personalize page to catch empty names and long values." },
   { area: "development", title: "Use AttributeValue() in AMPscript", detail: "It returns an empty value instead of an error when a field is missing, so the email still sends." },
   { area: "design", title: "Make buttons at least 44px tall", detail: "That's the comfortable size for a thumb on a phone." },
+  { area: "content", title: "Write the subject and preheader together", detail: "They read as one line in the inbox. Let the preheader add to the subject instead of repeating it." },
+  { area: "development", title: "Keep the HTML under 100 KB", detail: "Gmail clips anything over 102 KB and hides the rest, including your unsubscribe link." },
+  { area: "design", title: "Use real text for headlines", detail: "Text in images disappears when images are off and can't be read by screen readers or translated." },
+  { area: "accessibility", title: "Don't rely on colour alone", detail: "Pair colour with text or icons, for example 'Sale' next to a red price, so everyone gets the message." },
+  { area: "development", title: "Set width on images, not just CSS", detail: "Outlook on Windows ignores max-width. width=\"600\" on the <img> keeps big images in check." },
+  { area: "content", title: "One email, one job", detail: "A single main call to action gets more clicks than several competing ones." },
+  { area: "design", title: "Check dark mode early", detail: "Use the Dark mode toggle on Inbox previews. Logos and dark text on transparent images are the usual surprises." },
+  { area: "development", title: "Bulletproof your buttons", detail: "Put the colour and padding on a table cell around the link so buttons look right in Outlook." },
 ];

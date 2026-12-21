@@ -24,8 +24,8 @@ export function UserMenu({ email, name, firstName, lastName, avatarUrl }: { emai
           <div className="text-muted-foreground truncate text-xs font-normal">{email}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild><Link href="/profile"><User /> Profile</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href="/settings"><Settings /> Settings</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href="/settings#profile"><User /> Profile</Link></DropdownMenuItem>
         <DropdownMenuSeparator />
         <form action={signOut}>
           <DropdownMenuItem asChild>

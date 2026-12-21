@@ -51,7 +51,7 @@ test("visual builder: start from a layout, add, drag, duplicate, delete, save", 
 
 test("accent colour applies at once and is remembered", async ({ page }) => {
   await signUp(page);
-  await page.goto("/settings");
+  await page.goto("/profile");
   await page.click("[data-testid=accent-rose]");
   await expect(page.locator("html")).toHaveAttribute("data-accent", "rose");
   await page.waitForTimeout(500);
