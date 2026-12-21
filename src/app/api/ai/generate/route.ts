@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       maxTokens: 8000,
     });
     const g = result.data;
-    return Response.json({ name: g.name || "AI draft", subject: g.subject, preheader: g.preheader, design: genToDesign(g), model: result.model, remaining: ctx.remaining });
+    return Response.json({ name: g.name || "AI draft", subject: g.subject, preheader: g.preheader, design: genToDesign(g), remaining: ctx.remaining });
   } catch (err) {
     return aiErrorResponse(err);
   }

@@ -8,7 +8,11 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import Link from "next/link";
 import { SmtpForm, type SmtpSummary } from "@/components/mail/smtp-form";
-import { renderMergePreview, DEFAULT_SAMPLE_DATA, findMergeTags } from "@/lib/personalize/merge-tags";
+import { findMergeTags } from "@/lib/personalize/merge-tags";
+import { hasAmpscript } from "@/lib/personalize/ampscript";
+import { renderPersonalized } from "@/lib/personalize/render";
+import { useTestData } from "@/components/personalize/use-test-data";
+import { TestDataPicker } from "@/components/personalize/test-data-picker";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -20,7 +24,8 @@ export function SendTest({ projectId, html, subject, smtp }: { projectId: string
   const [includeText, setIncludeText] = React.useState(true);
   const [merge, setMerge] = React.useState(true);
   const [sending, setSending] = React.useState(false);
-  const hasTags = React.useMemo(() => findMergeTags(html).length > 0, [html]);
+  const hasTags = React.useMemo(() => findMergeTags(html).length > 0 || hasAmpscript(html) || /%%[A-Za-z_]/.test(html), [html]);
+  const data = useTestData();
   const recipients = to.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
   const invalid = recipients.filter((r) => !EMAIL_RE.test(r));
 
@@ -43,7 +48,7 @@ export function SendTest({ projectId, html, subject, smtp }: { projectId: string
   const send = async () => {
     setSending(true);
     try {
-      const body = merge && hasTags ? renderMergePreview(html, DEFAULT_SAMPLE_DATA).html : html;
+      const body = merge && hasTags ? renderPersonalized(html, data.row, data.tables).html : html;
       const res = await fetch("/api/test-send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId, to: recipients, subject, html: body, includeText }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
@@ -68,7 +73,8 @@ export function SendTest({ projectId, html, subject, smtp }: { projectId: string
         {invalid.length > 0 && <p className="text-destructive text-xs">Not valid: {invalid.join(", ")}</p>}
       </div>
       <div className="flex items-center gap-2"><Switch id="txt" checked={includeText} onCheckedChange={setIncludeText} /><Label htmlFor="txt" className="font-normal">Include a plain-text part</Label></div>
-      {hasTags && <div className="flex items-center gap-2"><Switch id="merge" checked={merge} onCheckedChange={setMerge} /><Label htmlFor="merge" className="font-normal">Fill merge tags with sample data</Label></div>}
+      {hasTags && <div className="flex items-center gap-2"><Switch id="merge" checked={merge} onCheckedChange={setMerge} /><Label htmlFor="merge" className="font-normal">Fill personalisation from test data</Label></div>}
+      {hasTags && merge && <TestDataPicker tables={data.tables} table={data.table} rowIndex={data.rowIndex} onSelect={data.select} />}
       <Button onClick={send} disabled={sending || !recipients.length || recipients.length > 10 || invalid.length > 0}>
         {sending ? <Loader2 className="animate-spin" /> : <Send />} Send test
       </Button>

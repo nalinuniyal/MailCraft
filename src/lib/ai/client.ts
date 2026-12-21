@@ -4,9 +4,10 @@ import { AiError, getAiProviders, type AiProvider } from "./provider";
 import { callAnthropic } from "./anthropic";
 import { callOpenAiCompatible } from "./openai-compatible";
 
-export { AiError, isAiConfigured, aiProviderInfo, aiSetupHint } from "./provider";
+export { AiError, isAiConfigured, isVisionConfigured, aiProviderInfo, aiSetupHint } from "./provider";
 
-export type AiMessage = { role: "user" | "assistant"; content: string };
+export type AiPart = { type: "text"; text: string } | { type: "image"; mediaType: "image/png" | "image/jpeg" | "image/webp"; data: string };
+export type AiMessage = { role: "user" | "assistant"; content: string | AiPart[] };
 
 export type StructuredRequest<T> = {
   model: string;
@@ -30,15 +31,17 @@ function shouldFallBack(e: unknown) {
  * fixes, "assist" for chat. The user's chosen model's provider goes first; when a
  * provider is rate limited or unreachable, the next configured one is tried.
  */
-export async function callStructured<T>(opts: Omit<StructuredRequest<T>, "model"> & { task: "analyze" | "assist"; model?: string | null }): Promise<StructuredResult<T>> {
-  const providers = getAiProviders();
-  if (!providers.length) throw new AiError("AI is not configured on this server.", 503);
+export async function callStructured<T>(opts: Omit<StructuredRequest<T>, "model"> & { task: "analyze" | "assist" | "vision"; model?: string | null }): Promise<StructuredResult<T>> {
+  const all = getAiProviders();
+  if (!all.length) throw new AiError("AI is not configured on this server.", 503);
+  const providers = opts.task === "vision" ? all.filter((p) => p.vision) : all;
+  if (!providers.length) throw new AiError("Reading designs needs an AI service that understands images, and none is set up. Please tell your administrator.", 503);
   const { task, model, ...rest } = opts;
   const owner = model ? providers.find((p) => p.choices.some((c) => c.id === model)) : undefined;
   const ordered = owner ? [owner, ...providers.filter((p) => p !== owner)] : providers;
   let last: unknown;
   for (const p of ordered) {
-    const req = { ...rest, model: p === owner && model ? model : p.models[task] };
+    const req = { ...rest, model: task === "vision" ? p.vision! : p === owner && model ? model : p.models[task] };
     try {
       return await callOne(p, req);
     } catch (e) {
@@ -47,7 +50,7 @@ export async function callStructured<T>(opts: Omit<StructuredRequest<T>, "model"
     }
   }
   if (ordered.length > 1 && last instanceof AiError && last.status === 429) {
-    throw new AiError(`Every AI provider set up on this server (${ordered.map((p) => p.label).join(", ")}) is at its free-tier limit right now. Try again in a minute.`, 429);
+    throw new AiError("The AI is busy right now. Try again in a minute.", 429);
   }
   throw last;
 }

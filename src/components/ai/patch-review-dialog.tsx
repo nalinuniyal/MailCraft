@@ -43,7 +43,6 @@ export function PatchReviewDialog({ review, html, onClose, onApply }: { review: 
           <DialogTitle className="flex items-center gap-2"><Sparkles className="text-primary size-4" /> {review?.title ?? "Review changes"}</DialogTitle>
           <DialogDescription>
             Review the AI&apos;s proposed edits. Nothing changes until you apply them, and you can undo afterwards.
-            {review?.model && <span className="text-muted-foreground/80"> · {review.model}</span>}
           </DialogDescription>
         </DialogHeader>
         {review?.explanation && <p className="bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap">{review.explanation}</p>}

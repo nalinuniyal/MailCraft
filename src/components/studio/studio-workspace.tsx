@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useShortcut } from "@/lib/platform";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Group, Panel, Separator } from "react-resizable-panels";
@@ -40,6 +41,7 @@ function hasMergeTags(html: string) {
 }
 
 export function StudioWorkspace({ project, prefs, aiConfigured = false, library }: { project: StudioProject; aiConfigured?: boolean; library: StudioLibraryData; prefs: Pick<PreferencesRow, "editor_font_size" | "editor_word_wrap" | "editor_minimap" | "autosave" | "default_viewport"> }) {
+  const key = useShortcut();
   const editor = React.useRef<CodeEditorHandle>(null);
   const [name, setName] = React.useState(project.name);
   const [html, setHtml] = React.useState(project.html);
@@ -144,9 +146,9 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
           <StatusIcon className={cn("size-3.5", status.state === "saving" && "animate-spin")} /> {statusText}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-1">
-          <ToolbarButton label="Undo" shortcut="⌘Z" onClick={() => editor.current?.undo()} icon={Undo2} />
-          <ToolbarButton label="Redo" shortcut="⇧⌘Z" onClick={() => editor.current?.redo()} icon={Redo2} />
-          <ToolbarButton label="Find & replace" shortcut="⌘H" onClick={() => editor.current?.findReplace()} icon={Search} />
+          <ToolbarButton label="Undo" shortcut={key("undo")} onClick={() => editor.current?.undo()} icon={Undo2} />
+          <ToolbarButton label="Redo" shortcut={key("redo")} onClick={() => editor.current?.redo()} icon={Redo2} />
+          <ToolbarButton label="Find & replace" shortcut={key("replace")} onClick={() => editor.current?.findReplace()} icon={Search} />
           <div className="bg-border mx-1 hidden h-5 w-px sm:block" />
           <Button size="sm" variant="ghost" onClick={format} disabled={formatting}>
             {formatting ? <Loader2 className="animate-spin" /> : <Wand2 />} <span className="hidden lg:inline">Format</span>
@@ -175,7 +177,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
               <DropdownMenuItem onSelect={download}><FileDown /> Download .html</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => fileInput.current?.click()}><Upload /> Replace with uploaded file…</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => editor.current?.find()}><Search /> Find<DropdownMenuShortcut>⌘F</DropdownMenuShortcut></DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => editor.current?.find()}><Search /> Find<DropdownMenuShortcut>{key("find")}</DropdownMenuShortcut></DropdownMenuItem>
               <DropdownMenuItem onSelect={() => editor.current?.foldAll()}><FoldVertical /> Fold all</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => editor.current?.unfoldAll()}><UnfoldVertical /> Unfold all</DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -259,7 +261,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
         <span>{lines} lines</span>
         <span className={cn(bytes > GMAIL_CLIP_BYTES && "text-warning")}>{formatBytes(bytes)}{bytes > GMAIL_CLIP_BYTES ? " · over Gmail’s 102 KB clip limit" : ""}</span>
         {status.version ? <span>v{status.version}</span> : null}
-        <span className="ml-auto hidden sm:inline">⌘S save · ⇧⌥F format · ⌘F find · ⌘H replace</span>
+        <span className="ml-auto hidden sm:inline">{key("save")} save · {key("format")} format · {key("find")} find · {key("replace")} replace</span>
       </div>
 
       <AlertDialog open={!!pendingUpload} onOpenChange={(o) => !o && setPendingUpload(null)}>
@@ -267,7 +269,7 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
           <AlertDialogHeader>
             <AlertDialogTitle>Replace the current code?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{pendingUpload?.name}” ({formatBytes(byteLength(pendingUpload?.html ?? ""))}) will replace the editor contents. You can undo this with ⌘Z, and saved versions are kept.
+              “{pendingUpload?.name}” ({formatBytes(byteLength(pendingUpload?.html ?? ""))}) will replace the editor contents. You can undo this with {key("undo")}, and saved versions are kept.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

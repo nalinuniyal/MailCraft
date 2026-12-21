@@ -5,6 +5,7 @@ import { FileCheck2, AlertTriangle, ArrowRight, Mail, MonitorSmartphone } from "
 import { getDashboardData } from "@/lib/data/dashboard";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { QuickActions } from "@/components/dashboard/quick-actions";
+import { TipOfTheDay } from "@/components/tips/tips-list";
 import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,8 @@ export default async function DashboardPage() {
       </div>
 
       <QuickActions />
+
+      <TipOfTheDay />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { SettingsForms } from "@/components/settings/settings-forms";
-import { aiProviderInfo } from "@/lib/ai/client";
+import { isAiConfigured } from "@/lib/ai/client";
 import { envInt } from "@/lib/rate-limit";
 import { DEFAULT_ACCENT, isAccent } from "@/lib/theme/accents";
 import { loadSmtpSummary } from "@/lib/mail/summary";
 import { isTestSendConfigured } from "@/lib/mail/smtp";
 import { SmtpForm } from "@/components/mail/smtp-form";
+import { FigmaCard } from "@/components/settings/figma-card";
 import { Mail } from "lucide-react";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -19,20 +20,21 @@ export default async function SettingsPage() {
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
     supabase.from("user_preferences").select("theme, editor_font_size, editor_word_wrap, editor_minimap, autosave, default_viewport").eq("user_id", user.id).maybeSingle(),
     // Separate query so Settings still loads on a database without the newer columns.
-    supabase.from("user_preferences").select("accent, ai_model").eq("user_id", user.id).maybeSingle(),
+    supabase.from("user_preferences").select("accent").eq("user_id", user.id).maybeSingle(),
   ]);
+  // Separate query: the name and photo columns arrived in a later database update.
+  const { data: names } = await supabase.from("profiles").select("first_name, last_name, avatar_url").eq("id", user.id).maybeSingle();
   const { summary: smtp, tableMissing } = await loadSmtpSummary(supabase, user.id);
+  const { data: figma, error: figmaErr } = await supabase.from("figma_settings").select("figma_user").eq("user_id", user.id).maybeSingle();
   return (
     <div className="mx-auto grid max-w-3xl gap-5 p-4 md:p-6">
-      <PageHeader title="Settings" description="Your profile, colours, editor, AI model, account and data." />
+      <PageHeader title="Settings" description="Your profile, colours, editor, connections, account and data." />
       <SettingsForms
-        email={user.email ?? ""}
-        displayName={profile?.display_name ?? ""}
+        profile={{ email: user.email ?? "", displayName: profile?.display_name ?? "", firstName: names?.first_name ?? "", lastName: names?.last_name ?? "", avatarUrl: names?.avatar_url ?? null }}
         accent={isAccent(extra?.accent) ? extra.accent : DEFAULT_ACCENT}
-        aiModel={extra?.ai_model ?? null}
         prefs={prefs ?? { theme: "light", editor_font_size: 13, editor_word_wrap: false, editor_minimap: true, autosave: true, default_viewport: "desktop" }}
         system={{
-          ai: aiProviderInfo(),
+          aiEnabled: isAiConfigured(),
           aiPerHour: envInt("AI_RATE_LIMIT_PER_HOUR", 30),
           linksPerHour: envInt("LINK_CHECK_RATE_LIMIT_PER_HOUR", 20),
         }}
@@ -48,6 +50,7 @@ export default async function SettingsPage() {
           <SmtpForm current={smtp} serverConfigured={isTestSendConfigured()} />
         )}
       </section>
+      <FigmaCard connectedAs={figma ? figma.figma_user || "your Figma account" : null} tableMissing={!!figmaErr && /figma_settings/.test(figmaErr.message)} />
     </div>
   );
 }

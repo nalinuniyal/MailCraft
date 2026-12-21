@@ -14,6 +14,8 @@ export type AiProvider = {
   /** OpenAI-compatible base URL (every provider except Anthropic). */
   baseUrl?: string;
   models: { analyze: string; assist: string };
+  /** Model that can read images (design import), or null when this provider has none. */
+  vision: string | null;
   /** Models a user may pick in Settings for this provider. */
   choices: AiModelChoice[];
 };
@@ -44,12 +46,12 @@ const CHOICES: Record<AiProviderId, AiModelChoice[]> = {
   ],
 };
 
-const PRESETS: Record<AiProviderId, { label: string; keyVar: string; aliases?: string[]; baseUrl?: string; analyze: string; assist: string }> = {
-  anthropic: { label: "Claude", keyVar: "ANTHROPIC_API_KEY", analyze: "claude-opus-5-5", assist: "claude-sonnet-5-5" },
-  xai: { label: "Grok", keyVar: "XAI_API_KEY", aliases: ["GROK_API_KEY"], baseUrl: "https://api.x.ai/v1", analyze: "grok-4", assist: "grok-4" },
-  gemini: { label: "Gemini", keyVar: "GEMINI_API_KEY", aliases: ["GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"], baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", analyze: "gemini-flash-latest", assist: "gemini-flash-latest" },
-  cerebras: { label: "Cerebras", keyVar: "CEREBRAS_API_KEY", baseUrl: "https://api.cerebras.ai/v1", analyze: "gpt-oss-120b", assist: "gpt-oss-120b" },
-  groq: { label: "Groq", keyVar: "GROQ_API_KEY", baseUrl: "https://api.groq.com/openai/v1", analyze: "openai/gpt-oss-120b", assist: "openai/gpt-oss-120b" },
+const PRESETS: Record<AiProviderId, { label: string; keyVar: string; aliases?: string[]; baseUrl?: string; analyze: string; assist: string; vision: string | null }> = {
+  anthropic: { label: "Claude", keyVar: "ANTHROPIC_API_KEY", analyze: "claude-opus-5-5", assist: "claude-sonnet-5-5", vision: "claude-sonnet-5-5" },
+  xai: { label: "Grok", keyVar: "XAI_API_KEY", aliases: ["GROK_API_KEY"], baseUrl: "https://api.x.ai/v1", analyze: "grok-4", assist: "grok-4", vision: "grok-4" },
+  gemini: { label: "Gemini", keyVar: "GEMINI_API_KEY", aliases: ["GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"], baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", analyze: "gemini-flash-latest", assist: "gemini-flash-latest", vision: "gemini-flash-latest" },
+  cerebras: { label: "Cerebras", keyVar: "CEREBRAS_API_KEY", baseUrl: "https://api.cerebras.ai/v1", analyze: "gpt-oss-120b", assist: "gpt-oss-120b", vision: null },
+  groq: { label: "Groq", keyVar: "GROQ_API_KEY", baseUrl: "https://api.groq.com/openai/v1", analyze: "openai/gpt-oss-120b", assist: "openai/gpt-oss-120b", vision: "qwen/qwen3.8-27b" },
 };
 
 /** Default preference when AI_PROVIDER isn't set: paid keys first, then the free tiers with the most room. */
@@ -73,6 +75,7 @@ function build(id: AiProviderId, primary: boolean): AiProvider | null {
       analyze: (primary && env.AI_MODEL_ANALYZE) || legacy.analyze || preset.analyze,
       assist: (primary && env.AI_MODEL_ASSIST) || legacy.assist || preset.assist,
     },
+    vision: (primary && env.AI_MODEL_VISION) || preset.vision,
     choices: CHOICES[id].map((c) => ({ ...c, provider: preset.label })),
   };
 }
@@ -100,6 +103,11 @@ export function getAiProvider(): AiProvider | null {
 
 export function isAiConfigured(): boolean {
   return getAiProvider() !== null;
+}
+
+/** Whether any configured provider can read images (needed to turn a design into an email). */
+export function isVisionConfigured(): boolean {
+  return getAiProviders().some((p) => p.vision);
 }
 
 /** Public, secret-free description for the UI and health check. */

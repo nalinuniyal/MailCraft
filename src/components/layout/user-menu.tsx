@@ -4,14 +4,18 @@ import { LogOut, Settings, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { signOut } from "@/lib/actions/auth";
+import { initialsFor } from "@/lib/initials";
 
-export function UserMenu({ email, name }: { email: string | null; name: string | null }) {
-  const initials = (name || email || "?").slice(0, 2).toUpperCase();
+export function UserMenu({ email, name, firstName, lastName, avatarUrl }: { email: string | null; name: string | null; firstName?: string | null; lastName?: string | null; avatarUrl?: string | null }) {
+  const initials = initialsFor({ firstName, lastName, name, email });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label="Account menu">
-          <span className="bg-primary/15 text-primary flex size-7 items-center justify-center rounded-full text-[11px] font-semibold">{initials}</span>
+          <span className="bg-primary/15 text-primary flex size-7 items-center justify-center overflow-hidden rounded-full text-[11px] font-semibold" data-testid="header-avatar">
+            {/* eslint-disable-next-line @next/next/no-img-element -- small data: URL, nothing to optimise */}
+            {avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : initials}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

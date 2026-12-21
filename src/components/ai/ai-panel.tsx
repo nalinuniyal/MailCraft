@@ -78,7 +78,7 @@ export function AiNotConfigured() {
     <EmptyState
       icon={KeyRound}
       title="AI isn't configured yet"
-      description="Add an AI key to the server environment (ANTHROPIC_API_KEY for Claude, XAI_API_KEY for Grok or GROQ_API_KEY for Groq) to enable AI analysis, fixes and the assistant. The key stays on the server and is never sent to the browser."
+      description="AI isn't switched on for this workspace yet. Ask your administrator to turn it on (see the deployment guide)."
       className="m-3"
     />
   );
@@ -144,7 +144,7 @@ function AiAnalysisView({ html, projectId, ai, onReveal }: { html: string; proje
       {result && (
         <>
           <div className="bg-muted/40 rounded-md border p-3 text-sm" data-testid="ai-summary">
-            <p className="mb-1 flex items-center gap-1.5 text-xs font-medium"><Bot className="size-3.5" /> Summary <span className="text-muted-foreground font-normal">· {result.model} · {new Date(result.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></p>
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-medium"><Bot className="size-3.5" /> Summary <span className="text-muted-foreground font-normal">· {new Date(result.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></p>
             <p className="whitespace-pre-wrap">{result.summary}</p>
           </div>
           {stale && <p className="text-warning text-xs">The email changed since this analysis. Re-run it before applying fixes; individual fixes are re-checked against the current code when you review them.</p>}
@@ -228,7 +228,7 @@ function AiChatView({ html, editorRef, ai, queued }: { html: string; editorRef: 
         )}
         {entries.map((e, i) => (
           <div key={i} className={cn("rounded-lg px-3 py-2 text-sm", e.role === "user" ? "bg-primary/10 ml-6" : "bg-muted/60 mr-2")}>
-            <p className="text-muted-foreground mb-1 text-[10px] font-medium tracking-wide uppercase">{e.role === "user" ? "You" : `Assistant${e.model ? ` · ${e.model}` : ""}`}</p>
+            <p className="text-muted-foreground mb-1 text-[10px] font-medium tracking-wide uppercase">{e.role === "user" ? "You" : "Assistant"}</p>
             <div className="break-words whitespace-pre-wrap">{e.content}</div>
             {e.patches && e.patches.length > 0 && (
               <Button size="xs" className="mt-2" onClick={() => ai.setReview({ title: "Assistant changes", explanation: undefined, patches: e.patches!, model: e.model })} data-testid="ai-chat-review">

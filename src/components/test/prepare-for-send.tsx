@@ -89,8 +89,8 @@ export function PrepareForSend({ html, projectId, subject, preheader, aiConfigur
       if (useAi && aiConfigured) {
         set("ai", "running");
         try {
-          const r = await postJson<{ reportId: string | null; model: string; summary: string; issues: Issue[] }>("/api/ai/analyze", { html, projectId });
-          ai = { model: r.model, summary: r.summary, issues: r.issues, reportId: r.reportId ?? "" };
+          const r = await postJson<{ reportId: string | null; summary: string; issues: Issue[] }>("/api/ai/analyze", { html, projectId });
+          ai = { model: "", summary: r.summary, issues: r.issues, reportId: r.reportId ?? "" };
           set("ai", "done");
         } catch (e) {
           set("ai", "failed");
@@ -183,7 +183,7 @@ export function PrepareForSend({ html, projectId, subject, preheader, aiConfigur
                 </div>
               ))}
             </div>
-            {result.ai && <p className="bg-primary/5 rounded-lg border p-3 text-sm"><span className="font-medium">AI summary ({result.ai.model}):</span> {result.ai.summary}</p>}
+            {result.ai && <p className="bg-primary/5 rounded-lg border p-3 text-sm"><span className="font-medium">AI summary:</span> {result.ai.summary}</p>}
             <IssueList issues={issues} empty={<p className="text-muted-foreground p-6 text-center text-sm">No issues found.</p>} />
           </div>
         )}

@@ -27,7 +27,7 @@ test("blocks and personalization preview render", async ({ page }) => {
   expect(await page.locator("[data-testid=component-list] li").count()).toBeGreaterThanOrEqual(15);
 
   await page.goto("/personalize");
-  await page.fill("[data-testid=sample-first_name]", "Priya");
+  await page.getByRole("button", { name: "Next row" }).first().click();
   await expect(page.frameLocator('iframe[title="Personalized preview"]').locator("body")).toContainText("Hi Priya");
   expect(errors).toEqual([]);
 });
@@ -35,7 +35,8 @@ test("blocks and personalization preview render", async ({ page }) => {
 test("settings: save profile and export data", async ({ page }) => {
   await signUp(page);
   await page.goto("/settings");
-  await page.fill("#s-name", "E2E Person");
+  await page.fill("#s-first", "E2E");
+  await page.fill("#s-last", "Person");
   await page.click("[data-testid=save-profile]");
   await expect(page.getByText("Profile saved")).toBeVisible();
   const download = page.waitForEvent("download");

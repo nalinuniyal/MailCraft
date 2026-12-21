@@ -6,7 +6,7 @@ Build, test and ship HTML email. Drag and drop an email together, draft one with
 
 ## What's inside
 - **Visual builder** (`/builder/<id>`) – drag-and-drop email builder with 13 blocks (logo, heading, text, button, image, hero, columns, product, social links, footer, divider, spacer, custom HTML). Drag blocks in or click to add below the selected one; drag to reorder; move, duplicate and delete; undo/redo; edit text, colours, spacing and alignment per block; global width, fonts, colours, corner radius, preheader and dark-mode support. Starts from Blank, Newsletter, Promotion or Welcome layouts. It outputs table-based, Outlook-safe HTML that stacks on phones, and you can switch to the code editor at any time.
-- **AI** – draft a whole email from a brief (opens in the builder), one-click actions (improve copy, shorten, fix grammar, stronger call to action, dark-mode safe, mobile-friendly, Outlook fixes, reduce size for Gmail, alt text, accessibility pass), change tone, translate into 14 languages, subject-line ideas, saved brand/style notes that every AI request follows, a review mode and a chat assistant. Each change is shown as a diff to approve. Pick the model in Settings.
+- **AI** – draft a whole email from a brief (opens in the builder), one-click actions (improve copy, shorten, fix grammar, stronger call to action, dark-mode safe, mobile-friendly, Outlook fixes, reduce size for Gmail, alt text, accessibility pass), change tone, translate into 14 languages, subject-line ideas, saved brand/style notes that every AI request follows, a review mode and a chat assistant. Each change is shown as a diff to approve. Which AI service runs behind it is never shown to people using the app; errors are generic and details go to the server log.
 - **Colour themes** – 10 accent colours (Indigo default, Violet, Blue, Sky, Teal, Emerald, Amber, Orange, Rose, Graphite) plus light/dark, from Settings or the theme menu in the header. Saved to your account.
 - **Studio** – Monaco editor with merge-tag highlighting, live validation, versions, templates and reusable blocks.
 - **Inbox previews** (`/test/<id>`) – side-by-side grid of 27 clients (desktop, webmail, mobile), dark mode, images off, sample merge data, and an enlarged view listing the CSS each client drops.
@@ -15,7 +15,10 @@ Build, test and ship HTML email. Drag and drop an email together, draft one with
 - **Code tools** – CSS inliner, minifier that keeps Outlook conditionals, plain-text version.
 - **Test sends** – up to 10 recipients through your own mail account. Connect Gmail/Google Workspace, Microsoft 365, Brevo or any SMTP server in Settings; Sendable signs in first and explains what to fix if it can't.
 - **Install as an app** – Sendable is installable (Chrome/Edge: install button in the header; Safari: File › Add to Dock), so it opens in its own window without tabs or the address bar. There is also a full-screen button.
-- **Personalize** (`/personalize`) – generic merge tags (`{{ first_name | default: "there" }}`, `*|FNAME|*`, Liquid/Handlebars logic) previewed with sample data, plus merge-tag checks and snippets.
+- **Import a design** (New email → Design) – upload a Figma/Sketch export (PNG, JPG, WebP, SVG) or a PDF, or paste a Figma frame link, and AI rebuilds it as email-safe HTML code or as editable drag-and-drop blocks. HTML and .eml files are imported directly. Pictures in the design become placeholders and links point to example.com, so review before sending. Figma links need a personal access token (Settings → Figma, stored encrypted). Needs an AI service that reads images (Gemini, Claude, Grok or Groq).
+- **Tips** – design, development, accessibility and content suggestions read from each email's HTML (Studio Tips tab, builder sidebar) plus a tip on Home.
+- **Personalize** (`/personalize`) – upload, paste or type your own test data tables (CSV, up to 2,000 rows), step through each subscriber and see exactly what they get. Runs AMPscript in a preview engine (SET/VAR, IF/ELSEIF, FOR, AttributeValue, Lookup/LookupRows against your tables, string/date/number functions, %%emailaddr%%-style system strings), plus generic merge tags (`{{ first_name | default: "there" }}`, `*|FNAME|*`). "Check every row" finds blank fields and script errors across the table. Platform-only functions (ContentBlockByKey, HTTPGet, Salesforce objects) are flagged, not guessed. The same test data fills Inbox previews and test sends.
+- **Profile and app feel** – profile photo (or name initials), full screen on the first click (Esc to leave, switch off in Settings → Display), and keyboard shortcuts shown for Mac (⌘) or Windows (Ctrl) automatically.
 - **Salesforce** (`/salesforce`) – connect an org; send an email as a Classic email template with name, folder, subject, description, API name and active flag; convert merge tags to Salesforce merge fields with an editable mapping (`{{ first_name }}` → `{!Contact.FirstName}`); import existing Classic templates to edit and test, optionally linked so sending back updates the original; see every email that's in Salesforce; chat with your Agentforce agent.
 
 ## Stack
@@ -68,7 +71,7 @@ How the AI features work:
 | `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY` | at least one, for AI features | server only; more than one gives automatic fallback |
 | `AI_PROVIDER` | no | `anthropic`, `xai`, `gemini`, `cerebras` or `groq`; default is the first key found |
 | `AI_FALLBACK` | no | `off` to use only the main provider |
-| `AI_MODEL_ANALYZE` / `AI_MODEL_ASSIST` | no | per-provider defaults above (`ANTHROPIC_MODEL_*` still work) |
+| `AI_MODEL_ANALYZE` / `AI_MODEL_ASSIST` / `AI_MODEL_VISION` | no | per-provider defaults above (`ANTHROPIC_MODEL_*` still work) |
 | `AI_BASE_URL` | no | override the Grok/Groq API base URL |
 | `AI_RATE_LIMIT_PER_HOUR` | no | default 30 |
 | `AI_MAX_HTML_BYTES` | no | default 400000 |

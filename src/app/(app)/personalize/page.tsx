@@ -10,7 +10,7 @@ export default async function PersonalizePage() {
   const { data } = await supabase.from("projects").select("id, name").order("updated_at", { ascending: false }).limit(100);
   return (
     <div className="mx-auto grid max-w-7xl gap-5 p-4 md:p-6">
-      <PageHeader title="Personalize" description="Preview merge tags with sample subscriber data, test empty fields and catch broken tags before you send." />
+      <PageHeader title="Personalize" description="Check personalised emails against your own test data. Upload or paste a table, step through each subscriber and see exactly what they get, including AMPscript, merge tags and empty fields." />
       <PersonalizeWorkbench projects={data ?? []} />
     </div>
   );

@@ -19,7 +19,7 @@ export function AppShell({
 }: {
   children: React.ReactNode;
   initialCollapsed: boolean;
-  user: { email: string | null; name: string | null };
+  user: { email: string | null; name: string | null; firstName?: string | null; lastName?: string | null; avatarUrl?: string | null };
 }) {
   const [collapsed, setCollapsed] = React.useState(initialCollapsed);
   const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -63,7 +63,7 @@ export function AppShell({
           </Button>
           <AppModeButtons />
           <ThemeToggle />
-          <UserMenu email={user.email} name={user.name} />
+          <UserMenu {...user} />
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">{children}</main>
       </div>

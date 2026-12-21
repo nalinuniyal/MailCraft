@@ -1,17 +1,18 @@
 "use client";
 import * as React from "react";
-import { History, ListChecks, Loader2, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { History, Lightbulb, ListChecks, Loader2, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AiPanel, useAiReview } from "@/components/ai/ai-panel";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VersionsPanel } from "./versions-panel";
 import { useAnalysis, IssuesTab, CompatTab } from "./analysis-panel";
+import { TipsList } from "@/components/tips/tips-list";
 import { countIssues } from "@/lib/email/types";
 import type { CodeEditorHandle, EditorMarker } from "@/components/editor/code-editor";
 import type { VersionSource } from "@/lib/types/database";
 
-export type InspectorTab = "issues" | "compat" | "ai" | "versions";
+export type InspectorTab = "issues" | "compat" | "tips" | "ai" | "versions";
 
 type Persist = (opts: { createVersion: boolean; source?: Extract<VersionSource, "manual" | "autosave" | "ai" | "restore">; message?: string; quiet?: boolean }) => Promise<boolean>;
 
@@ -59,9 +60,10 @@ export function StudioInspector(props: InspectorProps) {
             <ListChecks /> Issues
             {analysis.issues.length > 0 && <span className={urgent ? "bg-sev-critical/20 text-sev-critical rounded px-1 text-[10px] tabular-nums" : "bg-muted rounded px-1 text-[10px] tabular-nums"}>{analysis.issues.length}</span>}
           </TabsTrigger>
-          <TabsTrigger value="compat" className="text-xs"><ShieldCheck /> Compat</TabsTrigger>
-          <TabsTrigger value="ai" className="text-xs" data-testid="tab-ai"><Sparkles /> AI</TabsTrigger>
-          <TabsTrigger value="versions" className="text-xs"><History /> Versions</TabsTrigger>
+          <TabsTrigger value="compat" className="flex-none text-xs" aria-label="Compatibility" title="CSS compatibility"><ShieldCheck /></TabsTrigger>
+          <TabsTrigger value="tips" className="text-xs" data-testid="tab-tips"><Lightbulb /> Tips</TabsTrigger>
+          <TabsTrigger value="ai" className="flex-none text-xs" data-testid="tab-ai"><Sparkles /> AI</TabsTrigger>
+          <TabsTrigger value="versions" className="flex-none text-xs" aria-label="Versions" title="Versions"><History /></TabsTrigger>
         </TabsList>
       </div>
       <TabsContent value="issues" className="min-h-0 overflow-y-auto scrollbar-thin">
@@ -79,6 +81,9 @@ export function StudioInspector(props: InspectorProps) {
       </TabsContent>
       <TabsContent value="compat" className="min-h-0 overflow-y-auto scrollbar-thin">
         <CompatTab analysis={analysis} html={html} onReveal={(l) => onRevealLine(l)} />
+      </TabsContent>
+      <TabsContent value="tips" className="min-h-0 overflow-y-auto p-3 scrollbar-thin">
+        <TipsList html={html} onReveal={(l) => onRevealLine(l)} />
       </TabsContent>
       <TabsContent value="ai" className="min-h-0" forceMount hidden={tab !== "ai"}>
         <AiPanel configured={props.aiConfigured} html={html} projectId={projectId} editorRef={props.editorRef} ai={ai} onReveal={(l) => onRevealLine(l)} />

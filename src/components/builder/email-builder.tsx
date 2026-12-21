@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PreviewFrame } from "@/components/preview/email-preview";
 import { BlockInspector, SettingsInspector } from "./inspector";
+import { TipsList, BUILDER_TIP_AREAS } from "@/components/tips/tips-list";
 import { BLOCK_META, DESIGN_PRESETS, cloneBlock, createBlock } from "@/lib/builder/blocks";
 import { renderBlock, renderDesign } from "@/lib/builder/render";
 import { buildPreviewDocument } from "@/lib/rendering/preview";
@@ -18,6 +19,7 @@ import { saveDesign } from "@/lib/actions/builder";
 import { sanitizeEmailHtml } from "@/lib/email/sanitize";
 import type { Block, BlockType, Design } from "@/lib/builder/types";
 import { cn } from "@/lib/utils";
+import { useShortcut } from "@/lib/platform";
 
 const ICONS: Record<BlockType, React.ComponentType<{ className?: string }>> = {
   logo: PanelTop, heading: Heading1, text: Type, button: MousePointerClick, image: ImageIcon, divider: Minus, spacer: MoveVertical,
@@ -48,6 +50,7 @@ function useHistory(initial: Design) {
 export function EmailBuilder({ project, initialDesign, hadCodeOnly }: { project: { id: string; name: string }; initialDesign: Design; hadCodeOnly: boolean }) {
   const router = useRouter();
   const { design, set, undo, redo, canUndo, canRedo } = useHistory(initialDesign);
+  const key = useShortcut();
   const [selected, setSelected] = React.useState<string | null>(null);
   const [mode, setMode] = React.useState<"edit" | "desktop" | "mobile">("edit");
   const [saving, setSaving] = React.useState(false);
@@ -96,13 +99,14 @@ export function EmailBuilder({ project, initialDesign, hadCodeOnly }: { project:
     } else toast.error(r.error);
   }, [design, project.id, router]);
 
-  // Keyboard: ⌘S save, ⌘Z / ⇧⌘Z undo/redo, Delete removes the selected block (not while typing).
+  // Keyboard: ⌘S/Ctrl+S save, ⌘Z / ⇧⌘Z (Ctrl+Z / Ctrl+Y) undo/redo, Delete removes the selected block (not while typing).
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.closest("input, textarea, [contenteditable]") !== null);
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); void save(); }
       else if (!typing && mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      else if (!typing && e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
       else if (!typing && (e.key === "Delete" || e.key === "Backspace") && selected) { e.preventDefault(); removeBlock(selected); }
       else if (!typing && e.key === "Escape") setSelected(null);
     };
@@ -142,6 +146,7 @@ export function EmailBuilder({ project, initialDesign, hadCodeOnly }: { project:
     }
   };
 
+  const tipsHtml = React.useMemo(() => (selected ? "" : renderDesign(design, { title: project.name })), [selected, design, project.name]);
   const previewDoc = React.useMemo(() => (mode === "edit" ? "" : buildPreviewDocument(renderDesign(design, { title: project.name }), { client: "none", dark: false, blockRemoteImages: false }).doc), [mode, design, project.name]);
   const groups = ["Content", "Layout", "Commerce", "Advanced"] as const;
 
@@ -153,8 +158,8 @@ export function EmailBuilder({ project, initialDesign, hadCodeOnly }: { project:
         <Badge variant="outline" className="ml-1">Visual builder</Badge>
         <span className={cn("ml-2 hidden text-xs sm:inline", dirty ? "text-amber-600" : "text-muted-foreground")} data-testid="builder-status">{dirty ? "Unsaved changes" : "All changes saved"}</span>
         <div className="ml-auto flex flex-wrap items-center gap-1">
-          <Button size="icon-sm" variant="ghost" onClick={undo} disabled={!canUndo} aria-label="Undo"><Undo2 /></Button>
-          <Button size="icon-sm" variant="ghost" onClick={redo} disabled={!canRedo} aria-label="Redo"><Redo2 /></Button>
+          <Button size="icon-sm" variant="ghost" onClick={undo} disabled={!canUndo} aria-label="Undo" title={`Undo (${key("undo")})`}><Undo2 /></Button>
+          <Button size="icon-sm" variant="ghost" onClick={redo} disabled={!canRedo} aria-label="Redo" title={`Redo (${key("redo")})`}><Redo2 /></Button>
           <div className="bg-muted mx-1 inline-flex rounded-lg p-0.5" role="radiogroup" aria-label="View">
             {([["edit", Pencil, "Edit"], ["desktop", Monitor, "Desktop"], ["mobile", Smartphone, "Phone"]] as const).map(([m, Icon, label]) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={cn("flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium", mode === m ? "bg-background shadow-sm" : "text-muted-foreground")}><Icon className="size-3.5" /> {label}</button>
@@ -162,7 +167,7 @@ export function EmailBuilder({ project, initialDesign, hadCodeOnly }: { project:
           </div>
           <Button size="sm" variant="ghost" asChild><Link href={`/studio/${project.id}`}><Code2 /> <span className="hidden lg:inline">Code</span></Link></Button>
           <Button size="sm" variant="outline" asChild><Link href={`/test/${project.id}`}><LayoutGrid /> Test</Link></Button>
-          <Button size="sm" onClick={save} disabled={saving || !dirty} data-testid="builder-save">{saving ? <Loader2 className="animate-spin" /> : <Save />} Save</Button>
+          <Button size="sm" onClick={save} disabled={saving || !dirty} title={`Save (${key("save")})`} data-testid="builder-save">{saving ? <Loader2 className="animate-spin" /> : <Save />} Save</Button>
         </div>
       </div>
       {hadCodeOnly && !savedDesign && (
@@ -231,6 +236,7 @@ export function EmailBuilder({ project, initialDesign, hadCodeOnly }: { project:
             {selectedBlock && <Button size="sm" variant="ghost" onClick={() => setSelected(null)}>Done</Button>}
           </div>
           {selectedBlock ? <BlockInspector key={selectedBlock.id} block={selectedBlock} onChange={updateBlock} /> : <SettingsInspector settings={design.settings} onChange={(s) => set((d) => ({ ...d, settings: s }), { coalesce: true })} />}
+          {!selectedBlock && <BuilderTips html={tipsHtml} />}
         </aside>
       </div>
     </div>
@@ -289,5 +295,14 @@ function IconBtn({ label, onClick, children, disabled, danger }: { label: string
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={(e) => { e.stopPropagation(); onClick(); }}
       className={cn("rounded p-1 hover:bg-slate-100 disabled:opacity-30 [&_svg]:size-3.5", danger && "text-red-600 hover:bg-red-50")}>{children}</button>
+  );
+}
+
+function BuilderTips({ html }: { html: string }) {
+  return (
+    <details className="border-t px-4 py-3" open>
+      <summary className="cursor-pointer text-sm font-semibold">Design tips</summary>
+      <TipsList html={html} areas={BUILDER_TIP_AREAS} limit={4} className="mt-2" />
+    </details>
   );
 }

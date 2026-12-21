@@ -33,6 +33,10 @@ Add at least one key. Free tiers: **Google Gemini** (`GEMINI_API_KEY`, create it
 
 With two or more keys, Sendable uses the first as the main provider (or the one named in `AI_PROVIDER`) and automatically retries on the next when one is rate limited or unavailable, so free-tier limits rarely stop work. A good free setup is `GEMINI_API_KEY` plus `GROQ_API_KEY`. The rest of this section describes Claude.
 
+People using the app never see which service or model is used: the UI says "AI", errors are generic, and the provider's real error is written to the server log (`[ai] …` lines in Vercel's function logs). Check there when AI stops working.
+
+**Design import** sends a picture of the design to a model that can read images: Claude, Grok, Gemini (`gemini-flash-latest`) or Groq (`qwen/qwen3.8-27b`, small free-tier output limit, so it may fall back to a simpler block layout). Cerebras is skipped for this. Override with `AI_MODEL_VISION`. Gemini's free tier is the best free choice here. Figma links use each person's own Figma token, saved encrypted with `INTEGRATION_SECRET_KEY`.
+
 
 Create an API key in the [Claude Console](https://console.anthropic.com) under a workspace with a spend limit you are comfortable with. The key is read only in server code (`src/lib/ai/anthropic.ts` imports `server-only`), so the build fails if anything tries to import it into the browser bundle. Without a key the app still works, the AI tab says AI isn't configured, and the AI routes return `503 ai_not_configured`.
 
@@ -51,7 +55,7 @@ Models: AI analysis and fixes use `claude-opus-5-5`; the assistant chat uses `cl
    | `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY` | at least one, for AI | mark as **Sensitive**; several give automatic fallback |
    | `AI_PROVIDER` | no | `anthropic`, `xai`, `gemini`, `cerebras` or `groq` |
    | `AI_FALLBACK` | no | `off` disables switching providers |
-   | `AI_MODEL_ANALYZE`, `AI_MODEL_ASSIST` | no | model overrides |
+   | `AI_MODEL_ANALYZE`, `AI_MODEL_ASSIST`, `AI_MODEL_VISION` | no | model overrides |
    | `AI_RATE_LIMIT_PER_HOUR` | no | default 30 per user |
    | `AI_MAX_HTML_BYTES` | no | default 400000 |
    | `ANALYZE_RATE_LIMIT_PER_HOUR` | no | full analysis runs, default 300 |

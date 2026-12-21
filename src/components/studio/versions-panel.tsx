@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useShortcut } from "@/lib/platform";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { RotateCcw, Loader2, History, GitCompare } from "lucide-react";
@@ -18,6 +19,7 @@ type VersionMeta = Pick<VersionRow, "id" | "version_number" | "message" | "sourc
 export const SOURCE_LABEL: Record<string, string> = { manual: "Saved", autosave: "Autosave", ai: "AI change", restore: "Restored", upload: "Upload", template: "Template", create: "Created" };
 
 export function VersionsPanel({ projectId, onRestore, refreshKey }: { projectId: string; onRestore: (html: string, version: number) => Promise<void> | void; refreshKey?: unknown }) {
+  const key = useShortcut();
   const [versions, setVersions] = React.useState<VersionMeta[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [confirm, setConfirm] = React.useState<VersionMeta | null>(null);
@@ -56,7 +58,7 @@ export function VersionsPanel({ projectId, onRestore, refreshKey }: { projectId:
 
   if (error) return <p className="text-destructive p-4 text-sm">{error}</p>;
   if (!versions) return <div className="grid gap-2 p-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-12" />)}</div>;
-  if (versions.length === 0) return <EmptyState className="m-3" icon={History} title="No versions yet" description="Press Save (⌘S) to record a version." />;
+  if (versions.length === 0) return <EmptyState className="m-3" icon={History} title="No versions yet" description={`Press Save (${key("save")}) to record a version.`} />;
 
   return (
     <div className="grid gap-1 p-2">

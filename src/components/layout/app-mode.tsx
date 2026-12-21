@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
+export const AUTO_FULLSCREEN_KEY = "sendable.autoFullscreen";
+const EXITED_KEY = "sendable.fullscreenExited";
+
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 /**
@@ -26,7 +29,19 @@ export function AppModeButtons() {
       setInstall(e as InstallPrompt);
     };
     const onInstalled = () => setInstall(null);
-    const onFull = () => setFull(!!document.fullscreenElement);
+    const onFull = () => {
+      const on = !!document.fullscreenElement;
+      setFull(on);
+      // Esc (or the button) leaves full screen; don't pull the person back in until their next visit.
+      if (!on) sessionStorage.setItem(EXITED_KEY, "1");
+    };
+    // Browsers only allow full screen after a click or key press, so it starts with the first click on the page.
+    const wantsAuto = localStorage.getItem(AUTO_FULLSCREEN_KEY) !== "off" && !mq.matches && !sessionStorage.getItem(EXITED_KEY) && document.fullscreenEnabled;
+    const enter = () => {
+      document.removeEventListener("pointerdown", enter, true);
+      if (!document.fullscreenElement && !sessionStorage.getItem(EXITED_KEY)) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    };
+    if (wantsAuto) document.addEventListener("pointerdown", enter, true);
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     document.addEventListener("fullscreenchange", onFull);
@@ -35,6 +50,7 @@ export function AppModeButtons() {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
       document.removeEventListener("fullscreenchange", onFull);
+      document.removeEventListener("pointerdown", enter, true);
     };
   }, []);
 
@@ -52,7 +68,10 @@ export function AppModeButtons() {
   const toggleFull = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      else {
+        sessionStorage.removeItem(EXITED_KEY);
+        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      }
     } catch {
       toast.error("This browser blocked full screen. Try installing Sendable as an app instead.");
     }

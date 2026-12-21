@@ -9,7 +9,8 @@ export type ReportKind = "validation" | "compatibility" | "ai" | "qa";
 type Rel = { foreignKeyName: string; columns: string[]; isOneToOne?: boolean; referencedRelation: string; referencedColumns: string[] };
 type Table<Row, Insert, Update = Partial<Insert>, R extends Rel[] = []> = { Row: Row; Insert: Insert; Update: Update; Relationships: R };
 
-export type ProfileRow = { id: string; display_name: string | null; avatar_url: string | null; created_at: string; updated_at: string }
+export type ProfileRow = { id: string; display_name: string | null; first_name: string | null; last_name: string | null; avatar_url: string | null; created_at: string; updated_at: string }
+export type DataSetRow = { id: string; user_id: string; name: string; columns: Json; rows: Json; created_at: string; updated_at: string }
 export type PreferencesRow = {
   user_id: string;
   theme: "dark" | "light" | "system";
@@ -105,6 +106,8 @@ export type SalesforceConnectionRow = {
   created_at: string;
   updated_at: string;
 }
+export type FigmaSettingsRow = { user_id: string; token_enc: string; figma_user: string | null; created_at: string; updated_at: string };
+
 export type SmtpSettingsRow = {
   user_id: string;
   host: string;
@@ -123,7 +126,8 @@ export type Database = {
   __InternalSupabase: { PostgrestVersion: "12" };
   public: {
     Tables: {
-      profiles: Table<ProfileRow, { id: string; display_name?: string | null; avatar_url?: string | null }>;
+      profiles: Table<ProfileRow, { id: string; display_name?: string | null; first_name?: string | null; last_name?: string | null; avatar_url?: string | null }>;
+      data_sets: Table<DataSetRow, { name: string; columns?: Json; rows?: Json; user_id?: string }>;
       user_preferences: Table<PreferencesRow, Partial<PreferencesRow> & { user_id: string }>;
       projects: Table<ProjectRow, { name: string; html?: string; description?: string | null; subject?: string | null; preheader?: string | null; tags?: string[]; source_template_id?: string | null; last_opened_at?: string | null; salesforce_template_id?: string | null; salesforce_pushed_at?: string | null; design?: Json | null; user_id?: string }>;
       email_versions: Table<VersionRow, { project_id: string; html: string; message?: string | null; source?: VersionSource; user_id?: string }>;
@@ -137,6 +141,7 @@ export type Database = {
       ]>;
       salesforce_connections: Table<SalesforceConnectionRow, { my_domain_url: string; client_id: string; client_secret_enc: string; agent_id?: string | null; folder_id?: string | null; org_name?: string | null; last_verified_at?: string | null; merge_map?: Json | null; user_id?: string }>;
       smtp_settings: Table<SmtpSettingsRow, { host: string; port?: number; secure?: boolean; username?: string | null; password_enc?: string | null; from_address: string; last_verified_at?: string | null; user_id?: string }>;
+      figma_settings: Table<FigmaSettingsRow, { token_enc: string; figma_user?: string | null; user_id?: string }>;
       activity_log: Table<ActivityRow, { action: string; project_id?: string | null; details?: Json; user_id?: string }>;
     };
     Views: Record<string, never>;

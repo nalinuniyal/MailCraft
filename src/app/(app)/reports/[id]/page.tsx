@@ -42,7 +42,7 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
         <div>
           <Link href="/reports" className="text-muted-foreground hover:text-foreground mb-2 inline-flex items-center gap-1 text-xs"><ArrowLeft className="size-3" /> Reports</Link>
           <h1 className="text-xl font-semibold tracking-tight">{data.title}</h1>
-          <p className="text-muted-foreground mt-1 text-sm">{format(new Date(data.created_at), "d MMM yyyy, HH:mm")} · {project?.name ?? "Ad-hoc check"}{data.model ? ` · ${data.model}` : ""}</p>
+          <p className="text-muted-foreground mt-1 text-sm">{format(new Date(data.created_at), "d MMM yyyy, HH:mm")} · {project?.name ?? "Ad-hoc check"}</p>
         </div>
         <div className="flex gap-2">
           {data.project_id && <Button asChild variant="outline"><Link href={`/studio/${data.project_id}`}><Code2 /> Open in studio</Link></Button>}

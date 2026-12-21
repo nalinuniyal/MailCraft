@@ -1,7 +1,11 @@
 "use client";
 import * as React from "react";
 import { Moon, Sun, ImageOff, Image as ImageIcon, Maximize2, AlertTriangle, Info, Braces } from "lucide-react";
-import { DEFAULT_SAMPLE_DATA, findMergeTags, renderMergePreview } from "@/lib/personalize/merge-tags";
+import { findMergeTags } from "@/lib/personalize/merge-tags";
+import { hasAmpscript } from "@/lib/personalize/ampscript";
+import { renderPersonalized } from "@/lib/personalize/render";
+import { useTestData } from "@/components/personalize/use-test-data";
+import { TestDataPicker } from "@/components/personalize/test-data-picker";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -76,8 +80,9 @@ function ClientTile({ html, client, dark, blockImages, tileWidth, onOpen }: { ht
 }
 
 export function PreviewGrid({ html: source, settings, onSettingsChange }: { html: string; settings: GridSettings; onSettingsChange: (s: GridSettings) => void }) {
-  const hasTags = React.useMemo(() => findMergeTags(source).length > 0, [source]);
-  const html = React.useMemo(() => (settings.merge && hasTags ? renderMergePreview(source, DEFAULT_SAMPLE_DATA).html : source), [source, settings.merge, hasTags]);
+  const hasTags = React.useMemo(() => findMergeTags(source).length > 0 || hasAmpscript(source) || /%%[A-Za-z_]/.test(source), [source]);
+  const data = useTestData();
+  const html = React.useMemo(() => (settings.merge && hasTags ? renderPersonalized(source, data.row, data.tables).html : source), [source, settings.merge, hasTags, data.row, data.tables]);
   const [open, setOpen] = React.useState<EmailClient | null>(null);
   const selected = new Set(settings.clients);
   const clients = EMAIL_CLIENTS.filter((c) => selected.has(c.id));
@@ -104,10 +109,11 @@ export function PreviewGrid({ html: source, settings, onSettingsChange }: { html
           {settings.blockImages ? <ImageOff /> : <ImageIcon />} {settings.blockImages ? "Images off" : "Images on"}
         </Button>
         {hasTags && (
-          <Button size="sm" variant={settings.merge ? "default" : "outline"} onClick={() => onSettingsChange({ ...settings, merge: !settings.merge })} aria-pressed={settings.merge} title="Fill merge tags with sample data (Personalize page)">
-            <Braces /> {settings.merge ? "Sample data" : "Raw merge tags"}
+          <Button size="sm" variant={settings.merge ? "default" : "outline"} onClick={() => onSettingsChange({ ...settings, merge: !settings.merge })} aria-pressed={settings.merge} title="Fill personalisation (merge tags and AMPscript) from a test data row">
+            <Braces /> {settings.merge ? "Test data" : "Raw tags"}
           </Button>
         )}
+        {hasTags && settings.merge && <TestDataPicker compact tables={data.tables} table={data.table} rowIndex={data.rowIndex} onSelect={data.select} />}
         <div className="bg-muted ml-auto inline-flex rounded-lg p-0.5" role="group" aria-label="Tile size">
           {(Object.keys(TILE_SIZES) as TileSize[]).map((s) => (
             <button key={s} type="button" onClick={() => onSettingsChange({ ...settings, size: s })} className={cn("rounded-md px-2.5 py-1 text-xs font-medium", settings.size === s ? "bg-background shadow-sm" : "text-muted-foreground")}>{s}</button>

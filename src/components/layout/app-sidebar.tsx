@@ -1,4 +1,5 @@
 "use client";
+import { useShortcut } from "@/lib/platform";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -54,6 +55,7 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
 }
 
 export function AppSidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const key = useShortcut();
   return (
     <aside
       className={cn("bg-sidebar text-sidebar-foreground hidden h-svh shrink-0 flex-col transition-[width] duration-200 md:flex", collapsed ? "w-[68px]" : "w-64")}
@@ -69,8 +71,9 @@ export function AppSidebar({ collapsed, onToggle }: { collapsed: boolean; onTogg
           onClick={onToggle}
           className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-xs"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={`${collapsed ? "Expand" : "Collapse"} sidebar (${key("sidebar")})`}
         >
-          {collapsed ? <PanelLeftOpen className="mx-auto size-4" /> : <><PanelLeftClose className="size-4" /> Collapse</>}
+          {collapsed ? <PanelLeftOpen className="mx-auto size-4" /> : <><PanelLeftClose className="size-4" /> Collapse <kbd className="text-muted-foreground/70 ml-auto font-sans text-[10px]">{key("sidebar")}</kbd></>}
         </button>
       </div>
     </aside>

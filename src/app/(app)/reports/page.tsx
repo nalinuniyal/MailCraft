@@ -31,7 +31,7 @@ export default async function ReportsPage() {
                   <span className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-md">{r.kind === "ai" ? <Sparkles className="text-primary size-4" /> : <FileCheck2 className="text-muted-foreground size-4" />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{r.title}</span>
-                    <span className="text-muted-foreground block text-xs">{KIND_LABEL[r.kind] ?? r.kind} · {r.projects?.name ?? "Ad-hoc"} · {formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}{r.model ? ` · ${r.model}` : ""}</span>
+                    <span className="text-muted-foreground block text-xs">{KIND_LABEL[r.kind] ?? r.kind} · {r.projects?.name ?? "Ad-hoc"} · {formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}</span>
                   </span>
                   <span className="hidden gap-1 sm:flex">
                     {r.counts?.critical ? <Badge variant="critical">{r.counts.critical} critical</Badge> : null}

@@ -1,7 +1,7 @@
 import "server-only";
 import type { ZodType } from "zod";
 import { AiError, type AiProvider } from "./provider";
-import type { StructuredRequest, StructuredResult } from "./client";
+import type { AiMessage, StructuredRequest, StructuredResult } from "./client";
 
 type ChatResponse = {
   model?: string;
@@ -26,11 +26,10 @@ export function extractJson(text: string): unknown {
  * re-validated with zod, so a malformed reply is an error, never shown as-is.
  */
 export async function callOpenAiCompatible<T>(p: AiProvider, opts: StructuredRequest<T>): Promise<StructuredResult<T>> {
-  const name = p.label;
   const base = {
     model: opts.model,
     max_tokens: Math.min(opts.maxTokens ?? 16000, 16000),
-    messages: [{ role: "system", content: opts.system }, ...opts.messages],
+    messages: [{ role: "system", content: opts.system }, ...opts.messages.map(toChatMessage)],
     // Groq's gpt-oss models spend reasoning tokens against a small free-tier
     // per-minute budget, so keep reasoning lighter than the task's nominal effort.
     ...((p.id === "groq" || p.id === "cerebras") && /gpt-oss/.test(opts.model) ? { reasoning_effort: opts.effort === "high" ? "medium" : "low" } : {}),
@@ -44,19 +43,30 @@ export async function callOpenAiCompatible<T>(p: AiProvider, opts: StructuredReq
   // Gemini rejects some JSON Schema keywords (e.g. additionalProperties) with a generic 400.
   if (res.status === 400 && (p.id === "gemini" || /response_format|json_schema|structured|schema/i.test(res.body.error?.message ?? "") || isJsonGenerationFailure(res.body))) {
     const system = `${opts.system}\n\nRespond with a single JSON object only, no prose and no code fences, matching this JSON Schema:\n${JSON.stringify(opts.jsonSchema)}`;
-    res = await post(p, { ...base, messages: [{ role: "system", content: system }, ...opts.messages], response_format: { type: "json_object" } });
+    res = await post(p, { ...base, messages: [{ role: "system", content: system }, ...opts.messages.map(toChatMessage)], response_format: { type: "json_object" } });
   }
   const { status, body } = res;
-  if (status === 401 || status === 403) throw new AiError(`The ${name} API key was rejected. Check the key in the server environment.`, 502);
-  if (status === 404) throw new AiError(`${name} does not know the model "${opts.model}". Set AI_MODEL_ANALYZE / AI_MODEL_ASSIST to a model your account can use.`, 502);
-  if (status === 413) throw new AiError(`This email is too large for ${name}'s current limits. Try a smaller email or select a section and ask the assistant about it.`, 413);
-  if (status === 429) throw new AiError(`${name} is rate limited right now (free tiers have low per-minute limits). Try again in a minute.`, 429);
-  if (status === 400 && isJsonGenerationFailure(body)) throw new AiError(`${name} could not produce a valid answer for this email. Try again.`, 502);
-  if (status >= 400) throw new AiError(`${name} rejected the request: ${body.error?.message ?? `HTTP ${status}`}`, 502);
+  // Provider and model details go to the server log only; people using the app see a neutral message.
+  if (status >= 400) console.error(`[ai] ${p.id} ${opts.model} HTTP ${status}: ${body.error?.message ?? ""}`.slice(0, 500));
+  if (status === 401 || status === 403) throw new AiError("AI is not available right now because of a server setup problem. Please tell your administrator.", 502);
+  if (status === 404) throw new AiError("AI is not available right now because of a server setup problem. Please tell your administrator.", 502);
+  if (status === 413) throw new AiError("This email is too large for the AI to read in one go. Try a smaller email or select a section and ask the assistant about it.", 413);
+  if (status === 429) throw new AiError("The AI is busy right now. Try again in a minute.", 429);
+  if (status === 400 && isJsonGenerationFailure(body)) throw new AiError("The AI could not produce a valid answer for this email. Try again.", 502);
+  if (status >= 400) throw new AiError("The AI could not handle this request. Try again, or try a smaller part of the email.", 502);
   const choice = body.choices?.[0];
-  if (choice?.message?.refusal) throw new AiError(`${name} declined this request.`, 422);
-  if (choice?.finish_reason === "length") throw new AiError(`${name}'s answer was too long and got cut off. Try a smaller email or a narrower question.`, 502);
-  return { data: parse(choice?.message?.content ?? "", opts.schema, name), model: body.model ?? opts.model, usage: { input: body.usage?.prompt_tokens ?? 0, output: body.usage?.completion_tokens ?? 0 } };
+  if (choice?.message?.refusal) throw new AiError("The AI declined this request.", 422);
+  if (choice?.finish_reason === "length") throw new AiError("The AI's answer was too long and got cut off. Try a smaller email or a narrower question.", 502);
+  return { data: parse(choice?.message?.content ?? "", opts.schema, "The AI"), model: body.model ?? opts.model, usage: { input: body.usage?.prompt_tokens ?? 0, output: body.usage?.completion_tokens ?? 0 } };
+}
+
+/** Our message shape to Chat Completions: images become data-URL image_url parts. */
+function toChatMessage(m: AiMessage) {
+  if (typeof m.content === "string") return m;
+  return {
+    role: m.role,
+    content: m.content.map((part) => (part.type === "text" ? part : { type: "image_url", image_url: { url: `data:${part.mediaType};base64,${part.data}` } })),
+  };
 }
 
 function parse<T>(text: string, schema: ZodType<T>, name: string): T {
@@ -104,7 +114,7 @@ async function postOnce(p: AiProvider, payload: unknown): Promise<{ status: numb
       signal: AbortSignal.timeout(170_000),
     });
   } catch {
-    throw new AiError(`Could not reach ${p.label}. Try again in a minute.`, 502);
+    throw new AiError("Could not reach the AI service. Try again in a minute.", 502);
   }
   const body = (await res.json().catch(() => ({}))) as ChatResponse;
   return { status: res.status, body, headers: res.headers };

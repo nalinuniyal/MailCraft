@@ -83,7 +83,7 @@ sendable/
 
 | Table | Key columns | RLS |
 |---|---|---|
-| `profiles` | `id` (= auth.users.id), display_name, avatar_url | owner select/update; row created by trigger on signup |
+| `profiles` | `id` (= auth.users.id), display_name, first_name, last_name, avatar_url (resized data URL ≤400 KB) | owner select/update; row created by trigger on signup |
 | `user_preferences` | user_id PK, theme, accent, editor_font_size, word_wrap, default_viewport, ai_model | owner all |
 | `projects` | id, user_id, name, description, html, design (jsonb, visual builder), subject, preheader, tags, salesforce_template_id, salesforce_pushed_at, last_opened_at, timestamps | owner all |
 | `email_versions` | id, project_id, user_id, version_number, html, message, source (`manual`/`autosave`/`ai`/`restore`/`upload`/`template`), size_bytes | owner select/insert; immutable (no update) ; project must belong to user |
@@ -92,6 +92,8 @@ sendable/
 | `saved_components` | id, user_id (NULL = system), kind, name, description, html, tags | same pattern as templates |
 | `analysis_reports` | id, user_id, project_id, kind (`validation`/`compatibility`/`ai`/`qa`), score, counts (jsonb), issues (jsonb), summary, html_hash, model | owner all |
 | `smtp_settings` | user_id PK, host, port, secure, username, password_enc, from_address, last_verified_at | owner all |
+| `data_sets` | id, user_id, name, columns jsonb (≤60), rows jsonb (≤2,000 rows, ≤2 MB) – test data for personalisation | owner all |
+| `figma_settings` | user_id PK, token_enc (AES-GCM), figma_user | owner all |
 | `activity_log` | id, user_id, project_id, action, details jsonb, created_at | owner select/insert |
 | `api_rate_limits` | user_id, bucket, window_start, count | no direct access; `consume_rate_limit()` SECURITY DEFINER function |
 

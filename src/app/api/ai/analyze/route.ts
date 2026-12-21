@@ -50,12 +50,12 @@ export async function POST(req: Request) {
         sections: { usage: result.usage } as unknown as Json,
         summary: result.data.summary,
         html_hash: htmlHash,
-        model: result.model,
+        model: null,
       })
       .select("id, created_at")
       .single();
     if (error) console.error("[ai] could not save report", error.message);
-    return Response.json({ reportId: report?.id ?? null, createdAt: report?.created_at ?? new Date().toISOString(), model: result.model, summary: result.data.summary, issues, htmlHash, remaining: ctx.remaining });
+    return Response.json({ reportId: report?.id ?? null, createdAt: report?.created_at ?? new Date().toISOString(), summary: result.data.summary, issues, htmlHash, remaining: ctx.remaining });
   } catch (err) {
     return aiErrorResponse(err);
   }

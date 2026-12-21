@@ -1,7 +1,8 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { FilePlus2, Upload, ClipboardPaste, Loader2, FileCode2, LayoutPanelTop, Sparkles } from "lucide-react";
+import { FilePlus2, Upload, ClipboardPaste, Loader2, FileCode2, LayoutPanelTop, Sparkles, ImageUp } from "lucide-react";
+import { DesignImport } from "./design-import";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,7 +16,7 @@ import { DESIGN_PRESETS } from "@/lib/builder/blocks";
 import { readEmailFile, checkHtmlText } from "@/lib/email/upload";
 import { formatBytes, cn } from "@/lib/utils";
 
-export type NewEmailMode = "builder" | "ai" | "blank" | "upload" | "paste";
+export type NewEmailMode = "builder" | "ai" | "design" | "blank" | "upload" | "paste";
 
 export function NewEmailDialog({ open, onOpenChange, initialMode = "builder" }: { open: boolean; onOpenChange: (o: boolean) => void; initialMode?: NewEmailMode }) {
   return (
@@ -95,16 +96,17 @@ function NewEmailForm({ initialMode, onDone }: { initialMode: NewEmailMode; onDo
     <>
         <DialogHeader>
           <DialogTitle>New email</DialogTitle>
-          <DialogDescription>Build it visually, describe it to AI, start from code, or bring your own HTML.</DialogDescription>
+          <DialogDescription>Build it visually, describe it to AI, turn a design into code, or bring your own HTML.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
           <Label htmlFor="new-email-name">Name</Label>
           <Input id="new-email-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Spring sale newsletter" maxLength={120} autoFocus />
         </div>
         <Tabs value={mode} onValueChange={(v) => setMode(v as NewEmailMode)}>
-          <TabsList className="w-full">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-0.5 sm:grid-cols-6 [&>button]:h-8">
             <TabsTrigger value="builder"><LayoutPanelTop /> Drag &amp; drop</TabsTrigger>
             <TabsTrigger value="ai"><Sparkles /> AI</TabsTrigger>
+            <TabsTrigger value="design" data-testid="tab-design"><ImageUp /> Design</TabsTrigger>
             <TabsTrigger value="blank"><FilePlus2 /> Code</TabsTrigger>
             <TabsTrigger value="upload"><Upload /> Upload</TabsTrigger>
             <TabsTrigger value="paste"><ClipboardPaste /> Paste</TabsTrigger>
@@ -122,6 +124,9 @@ function NewEmailForm({ initialMode, onDone }: { initialMode: NewEmailMode; onDo
           <TabsContent value="ai" className="space-y-2">
             <Textarea value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="A welcome email for a yoga studio. Friendly tone, a hero image, three class types with buttons, and a 10% first-class discount code." className="h-32 text-sm" maxLength={2000} />
             <p className="text-muted-foreground text-xs">AI writes the copy and layout, and the draft opens in the drag-and-drop builder with a subject line and preview text. Images are placeholders for you to replace. Always review before sending.</p>
+          </TabsContent>
+          <TabsContent value="design">
+            <DesignImport name={name} onDone={onDone} onCancel={onDone} />
           </TabsContent>
           <TabsContent value="blank" className="text-muted-foreground rounded-lg border p-4 text-sm">
             Hand-code from a responsive 600px table layout with MSO conditionals, dark-mode meta tags and a preheader.
@@ -162,12 +167,12 @@ function NewEmailForm({ initialMode, onDone }: { initialMode: NewEmailMode; onDo
             <Textarea value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="<!DOCTYPE html>…" className="h-48 resize-none font-mono text-xs [field-sizing:fixed]" spellCheck={false} />
           </TabsContent>
         </Tabs>
-        <div className="flex justify-end gap-2">
+        {mode !== "design" && <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onDone}>Cancel</Button>
           <Button onClick={submit} disabled={pending}>
             {pending && <Loader2 className="animate-spin" />} Create & open
           </Button>
-        </div>
+        </div>}
     </>
   );
 }

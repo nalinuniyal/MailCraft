@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       effort: "low",
       maxTokens: 3000,
     });
-    return Response.json({ variants: result.data.variants, model: result.model });
+    return Response.json({ variants: result.data.variants });
   } catch (err) {
     return aiErrorResponse(err);
   }

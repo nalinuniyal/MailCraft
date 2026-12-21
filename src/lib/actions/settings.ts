@@ -4,7 +4,6 @@ import { z } from "zod";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import type { ActionResult } from "./projects";
 import { isAccent } from "@/lib/theme/accents";
-import { aiProviderInfo } from "@/lib/ai/client";
 
 const Prefs = z.object({
   theme: z.enum(["dark", "light", "system"]),
@@ -26,13 +25,34 @@ export async function savePreferences(input: z.input<typeof Prefs>): Promise<Act
   return { ok: true, data: undefined };
 }
 
-export async function saveProfile(input: { display_name: string }): Promise<ActionResult> {
+const AVATAR_MAX = 400_000;
+
+export async function saveProfile(input: { first_name: string; last_name: string }): Promise<ActionResult> {
   const user = await requireUser();
-  const name = z.string().trim().max(80, "Name must be 80 characters or fewer.").safeParse(input.display_name);
-  if (!name.success) return { ok: false, error: name.error.issues[0].message };
+  const part = z.string().trim().max(60, "Names must be 60 characters or fewer.");
+  const first = part.safeParse(input.first_name);
+  const last = part.safeParse(input.last_name);
+  if (!first.success) return { ok: false, error: first.error.issues[0].message };
+  if (!last.success) return { ok: false, error: last.error.issues[0].message };
+  const display = [first.data, last.data].filter(Boolean).join(" ").slice(0, 80) || null;
   const supabase = await createClient();
-  const { error } = await supabase.from("profiles").upsert({ id: user.id, display_name: name.data || null });
+  let { error } = await supabase.from("profiles").upsert({ id: user.id, first_name: first.data || null, last_name: last.data || null, display_name: display });
+  // Databases without the round-4 columns still save the combined name.
+  if (error && /first_name|last_name/.test(error.message)) ({ error } = await supabase.from("profiles").upsert({ id: user.id, display_name: display }));
   if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true, data: undefined };
+}
+
+/** Saves a profile photo, already resized in the browser, as a data URL; null removes it. */
+export async function saveAvatar(dataUrl: string | null): Promise<ActionResult> {
+  const user = await requireUser();
+  if (dataUrl !== null && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > AVATAR_MAX)) {
+    return { ok: false, error: "Use a JPG, PNG or WebP image." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from("profiles").upsert({ id: user.id, avatar_url: dataUrl });
+  if (error) return { ok: false, error: /avatar/.test(error.message) ? "Your database needs the latest update (supabase/upgrade.sql) to store photos." : error.message };
   revalidatePath("/", "layout");
   return { ok: true, data: undefined };
 }
@@ -75,14 +95,3 @@ export async function saveAccent(accent: string): Promise<ActionResult> {
   return { ok: true, data: undefined };
 }
 
-/** Saves the preferred AI model; null means the deployment default. Only ids offered by the active provider are accepted. */
-export async function saveAiModel(model: string | null): Promise<ActionResult> {
-  const user = await requireUser();
-  const info = aiProviderInfo();
-  if (model !== null && !info?.choices.some((c) => c.id === model)) return { ok: false, error: "That model isn't available on this server." };
-  const supabase = await createClient();
-  const { error } = await supabase.from("user_preferences").upsert({ user_id: user.id, ai_model: model });
-  if (error) return { ok: false, error: error.message };
-  revalidatePath("/settings");
-  return { ok: true, data: undefined };
-}

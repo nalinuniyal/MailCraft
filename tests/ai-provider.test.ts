@@ -86,7 +86,7 @@ describe("OpenAI-compatible client", () => {
     vi.stubGlobal("fetch", vi.fn(async () => reply(413, { error: { message: "Request too large" } })));
     await expect(callStructured(req)).rejects.toMatchObject({ status: 413 });
     vi.stubGlobal("fetch", vi.fn(async () => reply(401, {})));
-    await expect(callStructured(req)).rejects.toThrow(/key was rejected/);
+    await expect(callStructured(req)).rejects.toThrow(/server setup problem/);
     vi.stubGlobal("fetch", vi.fn(async () => reply(200, { choices: [{ finish_reason: "stop", message: { content: '{"nope":1}' } }] })));
     await expect(callStructured(req)).rejects.toThrow(/unexpected shape/);
     vi.stubGlobal("fetch", vi.fn(async () => reply(200, { choices: [{ finish_reason: "length", message: { content: '{"rep' } }] })));
@@ -175,10 +175,10 @@ describe("free-tier fallback", () => {
   it("does not fall back on a bad request, and says when every provider is busy", async () => {
     setEnv({ GROQ_API_KEY: "g", CEREBRAS_API_KEY: "c" });
     vi.stubGlobal("fetch", vi.fn(async () => reply(429, {})));
-    await expect(callStructured(req2)).rejects.toThrow(/Cerebras, Groq.*limit/);
+    await expect(callStructured(req2)).rejects.toThrow(/busy right now/);
     setEnv({ GROQ_API_KEY: "g", CEREBRAS_API_KEY: "c", AI_FALLBACK: "off" });
     vi.stubGlobal("fetch", vi.fn(async () => reply(429, {})));
-    await expect(callStructured(req2)).rejects.toThrow(/Cerebras is rate limited/);
+    await expect(callStructured(req2)).rejects.toThrow(/busy right now/);
   });
 
   it("puts the provider of the user's chosen model first", async () => {
@@ -195,5 +195,30 @@ describe("free-tier fallback", () => {
     vi.stubGlobal("fetch", f);
     await callStructured(req2);
     expect(JSON.parse(String((f.mock.calls[1] as unknown as [string, RequestInit])[1].body)).response_format).toEqual({ type: "json_object" });
+  });
+});
+
+describe("hidden backend and vision", () => {
+  it("never names the provider or model in errors", async () => {
+    setEnv({ GROQ_API_KEY: "g", CEREBRAS_API_KEY: "c" });
+    for (const status of [400, 401, 404, 429, 500]) {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { message: "groq says no" } }), { status })));
+      const err = await callStructured({ task: "assist", system: "s", messages: [{ role: "user", content: "x" }], jsonSchema: {}, schema: z.object({ a: z.string() }), effort: "low" }).catch((e: Error) => e);
+      expect(String((err as Error).message)).not.toMatch(/groq|cerebras|gemini|claude|grok|gpt|anthropic|_API_KEY/i);
+    }
+  });
+  it("sends images only to providers that can read them", async () => {
+    setEnv({ CEREBRAS_API_KEY: "c" });
+    await expect(callStructured({ task: "vision", system: "s", messages: [{ role: "user", content: "x" }], jsonSchema: {}, schema: z.object({ a: z.string() }), effort: "low" })).rejects.toMatchObject({ status: 503 });
+    setEnv({ CEREBRAS_API_KEY: "c", GROQ_API_KEY: "g" });
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: '{"a":"ok"}' } }], body: init.body }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await callStructured({ task: "vision", system: "s", messages: [{ role: "user", content: [{ type: "image", mediaType: "image/png", data: "AAAA" }, { type: "text", text: "go" }] }], jsonSchema: {}, schema: z.object({ a: z.string() }), effort: "low" });
+    expect(r.data.a).toBe("ok");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toContain("groq.com");
+    const sent = JSON.parse(String(init.body));
+    expect(sent.model).toBe("qwen/qwen3.8-27b");
+    expect(sent.messages[1].content[0]).toEqual({ type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } });
   });
 });

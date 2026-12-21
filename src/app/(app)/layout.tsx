@@ -14,13 +14,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     supabase.from("user_preferences").select("accent").eq("user_id", user.id).maybeSingle(),
   ]);
   if (isMissingSchemaError(error)) return <DatabaseSetupRequired />;
+  // Name parts and photo come from a later database update; ignore the error if it hasn't run yet.
+  const { data: extra } = await supabase.from("profiles").select("first_name, last_name, avatar_url").eq("id", user.id).maybeSingle();
   return (
     <>
     {/* The accent saved on the account wins over this browser's cookie (e.g. on a new device). */}
     {isAccent(prefs?.accent) && prefs.accent !== cookieStore.get(ACCENT_COOKIE)?.value && <AccentSync accent={prefs.accent} />}
     <AppShell
       initialCollapsed={cookieStore.get("mc_sidebar_collapsed")?.value === "1"}
-      user={{ email: user.email, name: profile?.display_name ?? null }}
+      user={{ email: user.email, name: profile?.display_name ?? null, firstName: extra?.first_name ?? null, lastName: extra?.last_name ?? null, avatarUrl: extra?.avatar_url ?? null }}
     >
       {children}
     </AppShell>

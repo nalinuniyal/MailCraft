@@ -33,7 +33,7 @@ export async function POST(req: Request) {
       schema: AiAssistSchema,
       effort: "medium",
     });
-    return Response.json({ ...result.data, model: result.model, remaining: ctx.remaining });
+    return Response.json({ ...result.data, remaining: ctx.remaining });
   } catch (err) {
     return aiErrorResponse(err);
   }
