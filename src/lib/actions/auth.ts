@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
+import { logActivity } from "@/lib/activity";
+import { requestInfo } from "@/lib/request-info";
 
 export type AuthState = { error?: string; message?: string } | undefined;
 
@@ -31,6 +33,7 @@ export async function signIn(_: AuthState, formData: FormData): Promise<AuthStat
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: error.message };
+  await logActivity(supabase, "auth.signed_in", null, await requestInfo());
   redirect(safeNext(formData.get("next")));
 }
 
@@ -49,7 +52,10 @@ export async function signUp(_: AuthState, formData: FormData): Promise<AuthStat
     },
   });
   if (error) return { error: error.message };
-  if (data.session) redirect("/dashboard");
+  if (data.session) {
+    await logActivity(supabase, "auth.signed_up", null, await requestInfo());
+    redirect("/dashboard");
+  }
   return { message: "Check your inbox to confirm your email address, then sign in." };
 }
 

@@ -29,6 +29,7 @@ import { byteLength, formatBytes, slugify, cn } from "@/lib/utils";
 import { GMAIL_CLIP_BYTES } from "@/lib/email/limits";
 import type { PreferencesRow } from "@/lib/types/database";
 import { EditorTipBar } from "./editor-tip-bar";
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
 
 export interface StudioProject {
   id: string;
@@ -49,6 +50,8 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
   const [preview, setPreview] = React.useState<PreviewState>({ ...DEFAULT_PREVIEW, viewport: prefs.default_viewport });
   const [showPreview, setShowPreview] = React.useState(true);
   const [showInspector, setShowInspector] = React.useState(true);
+  const isMobile = useMediaQuery("(max-width: 767px)");
+  const [mobileView, setMobileView] = React.useState<"code" | "preview" | "inspector">("code");
   const [inspectorTab, setInspectorTab] = React.useState<InspectorTab>("issues");
   const [analyzeNonce, setAnalyzeNonce] = React.useState(0);
   const [markers, setMarkers] = React.useState<EditorMarker[]>([]);
@@ -137,6 +140,55 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
   const statusText =
     status.state === "saving" ? "Saving…" : status.state === "dirty" ? "Unsaved changes" : status.state === "error" ? "Save failed" : status.at ? `Saved ${status.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "All changes saved";
 
+  const editorPane = (
+  <div
+    className="relative h-full"
+    onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
+    onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
+    onDrop={(e) => {
+      if (!e.dataTransfer.files?.length) return;
+      e.preventDefault();
+      setDragging(false);
+      void handleFile(e.dataTransfer.files[0]);
+    }}
+  >
+    <CodeEditor
+      ref={editor}
+      value={project.html}
+      onChange={onChange}
+      language={language}
+      fontSize={prefs.editor_font_size}
+      wordWrap={prefs.editor_word_wrap}
+      minimap={prefs.editor_minimap}
+      markers={markers}
+      onSave={() => save()}
+      onFormat={format}
+      className="h-full"
+    />
+    {dragging && (
+      <div className="bg-primary/10 border-primary pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-lg border-2 border-dashed">
+        <p className="bg-background rounded-md px-3 py-2 text-sm font-medium shadow">Drop HTML file to load it</p>
+      </div>
+    )}
+  </div>
+  );
+  const inspectorPane = (
+  <StudioInspector
+    projectId={project.id}
+    projectName={name}
+    html={html}
+    tab={inspectorTab}
+    onTabChange={setInspectorTab}
+    onMarkers={setMarkers}
+    onRevealLine={(l, c) => editor.current?.revealLine(l, c)}
+    editorRef={editor}
+    applyExternal={applyExternal}
+    persist={persist}
+    analyzeNonce={analyzeNonce}
+    aiConfigured={aiConfigured}
+  />
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Toolbar */}
@@ -191,41 +243,24 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
         </div>
       </div>
 
-      <EditorTipBar html={html} onReveal={(l) => editor.current?.revealLine(l)} onShowAll={() => { setShowInspector(true); setInspectorTab("tips"); }} />
+      <EditorTipBar html={html} onReveal={(l) => editor.current?.revealLine(l)} onShowAll={() => { setShowInspector(true); setInspectorTab("tips"); setMobileView("inspector"); }} />
 
       {/* Workspace */}
+      {isMobile ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="bg-muted m-2 grid grid-cols-3 gap-0.5 rounded-lg p-0.5 text-xs font-medium" role="tablist" aria-label="Studio view">
+            {(["code", "preview", "inspector"] as const).map((v) => (
+              <button key={v} type="button" role="tab" aria-selected={mobileView === v} onClick={() => setMobileView(v)} className={cn("rounded-md py-1.5 capitalize transition-colors", mobileView === v ? "bg-background shadow-sm" : "text-muted-foreground")}>{v === "inspector" ? "Checks" : v}</button>
+            ))}
+          </div>
+          <div className={cn("min-h-0 flex-1", mobileView !== "code" && "hidden")}>{editorPane}</div>
+          {mobileView === "preview" && <div className="min-h-0 flex-1"><EmailPreview html={html} state={preview} onStateChange={setPreview} /></div>}
+          {mobileView === "inspector" && <div className="min-h-0 flex-1">{inspectorPane}</div>}
+        </div>
+      ) : (
       <Group orientation="horizontal" className="min-h-0 flex-1" id="studio-layout">
         <Panel id="editor" defaultSize="45" minSize="20">
-          <div
-            className="relative h-full"
-            onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
-            onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
-            onDrop={(e) => {
-              if (!e.dataTransfer.files?.length) return;
-              e.preventDefault();
-              setDragging(false);
-              void handleFile(e.dataTransfer.files[0]);
-            }}
-          >
-            <CodeEditor
-              ref={editor}
-              value={project.html}
-              onChange={onChange}
-              language={language}
-              fontSize={prefs.editor_font_size}
-              wordWrap={prefs.editor_word_wrap}
-              minimap={prefs.editor_minimap}
-              markers={markers}
-              onSave={() => save()}
-              onFormat={format}
-              className="h-full"
-            />
-            {dragging && (
-              <div className="bg-primary/10 border-primary pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-lg border-2 border-dashed">
-                <p className="bg-background rounded-md px-3 py-2 text-sm font-medium shadow">Drop HTML file to load it</p>
-              </div>
-            )}
-          </div>
+          {editorPane}
         </Panel>
         {showPreview && (
           <>
@@ -239,24 +274,12 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
           <>
             <Separator className="bg-border hover:bg-primary/50 data-[separator=active]:bg-primary w-px transition-colors" />
             <Panel id="inspector" defaultSize="25" minSize="18">
-              <StudioInspector
-                projectId={project.id}
-                projectName={name}
-                html={html}
-                tab={inspectorTab}
-                onTabChange={setInspectorTab}
-                onMarkers={setMarkers}
-                onRevealLine={(l, c) => editor.current?.revealLine(l, c)}
-                editorRef={editor}
-                applyExternal={applyExternal}
-                persist={persist}
-                analyzeNonce={analyzeNonce}
-                aiConfigured={aiConfigured}
-              />
+              {inspectorPane}
             </Panel>
           </>
         )}
       </Group>
+      )}
 
       {/* Status bar */}
       <div className="text-muted-foreground flex items-center gap-3 border-t px-3 py-1 font-mono text-[10px]">

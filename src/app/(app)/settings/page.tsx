@@ -9,6 +9,8 @@ import { SmtpForm } from "@/components/mail/smtp-form";
 import { FigmaCard } from "@/components/settings/figma-card";
 import { Mail } from "lucide-react";
 import { AiUsageCard, type UsageRow } from "@/components/settings/ai-usage-card";
+import { AdminArea, type AdminUser } from "@/components/settings/admin-area";
+import type { LogRow } from "@/lib/admin/log";
 import { ServerKeysCard, type ServerKeyState } from "@/components/settings/server-keys-card";
 import { SERVER_KEY_FIELDS } from "@/lib/server-keys/fields";
 import { loadServerKeys, storedValue } from "@/lib/server-keys/store";
@@ -24,6 +26,8 @@ export default async function SettingsPage() {
   const { data: isAdmin } = await supabase.rpc("is_app_admin");
   let keys: ServerKeyState | null = null;
   let usage: { rows: UsageRow[]; tableMissing: boolean } | null = null;
+  let adminUsers: AdminUser[] | null = null;
+  let adminLog: LogRow[] = [];
   await loadServerKeys({ force: !!isAdmin });
   if (isAdmin) {
     keys = Object.fromEntries(SERVER_KEY_FIELDS.map((f) => {
@@ -33,6 +37,9 @@ export default async function SettingsPage() {
     }));
     const { data, error } = await supabase.rpc("ai_usage_summary", { p_days: 30 });
     usage = { rows: data ?? [], tableMissing: !!error && /ai_usage/.test(error.message) };
+    const [u, l] = await Promise.all([supabase.rpc("admin_list_users"), supabase.rpc("admin_user_log", { p_limit: 200 })]);
+    adminUsers = u.error ? null : (u.data as AdminUser[]);
+    adminLog = (l.data ?? []) as LogRow[];
   }
   return (
     <div className="mx-auto grid max-w-3xl gap-5 p-4 md:p-6">
@@ -49,8 +56,14 @@ export default async function SettingsPage() {
           <SmtpForm current={smtp} serverConfigured={isTestSendConfigured()} />
         )}
       </section>
-      {usage && <AiUsageCard rows={usage.rows} tableMissing={usage.tableMissing} />}
-      {keys && <ServerKeysCard state={keys} />}
+      {keys && usage && (
+        <AdminArea
+          users={adminUsers}
+          log={adminLog}
+          usage={<AiUsageCard rows={usage.rows} tableMissing={usage.tableMissing} />}
+          keys={<ServerKeysCard state={keys} />}
+        />
+      )}
       <FigmaCard connectedAs={figma ? figma.figma_user || "your Figma account" : null} tableMissing={!!figmaErr && /figma_settings/.test(figmaErr.message)} />
     </div>
   );

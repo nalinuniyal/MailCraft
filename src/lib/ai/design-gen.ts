@@ -109,7 +109,7 @@ export const SUBJECTS_JSON_SCHEMA = {
   properties: {
     variants: {
       type: "array",
-      description: "6 different subject line and preheader pairs.",
+      description: "Different subject line and preheader pairs, as many as asked for.",
       items: { type: "object", additionalProperties: false, required: ["subject", "preheader", "angle"], properties: {
         subject: { ...str, description: "Under 60 characters. No ALL CAPS, at most one emoji, no spammy phrases." },
         preheader: { ...str, description: "40-110 characters that add to the subject rather than repeat it." },

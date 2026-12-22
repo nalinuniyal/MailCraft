@@ -15,7 +15,12 @@ const INTERVAL_MS = 8000;
  */
 export function EditorTipBar({ html, onReveal, onShowAll }: { html: string; onReveal: (line: number) => void; onShowAll: () => void }) {
   const [hidden, setHidden] = React.useState(true);
-  const deferred = React.useDeferredValue(html);
+  // Work out tips once typing pauses, not on every keystroke.
+  const [deferred, setDeferred] = React.useState(html);
+  React.useEffect(() => {
+    const t = setTimeout(() => setDeferred(html), 700);
+    return () => clearTimeout(t);
+  }, [html]);
   const own = React.useMemo(() => emailTips(deferred), [deferred]);
   const tips = React.useMemo<(Omit<Tip, "id"> & { own?: boolean })[]>(() => [...own.map((t) => ({ ...t, own: true })), ...GENERAL_TIPS], [own]);
   const [i, setI] = React.useState(0);

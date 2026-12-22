@@ -20,8 +20,8 @@ export async function getDashboardData() {
     supabase.rpc("dashboard_stats"),
     supabase.from("projects").select("id, name, updated_at, html").order("updated_at", { ascending: false }).limit(6),
     supabase.from("analysis_reports").select("id, title, kind, score, counts, created_at, project_id, projects(name)").order("created_at", { ascending: false }).limit(5),
-    supabase.from("activity_log").select("id, action, details, created_at, project_id").order("created_at", { ascending: false }).limit(8),
-    supabase.from("activity_log").select("created_at").gte("created_at", since.toISOString()).limit(5000),
+    supabase.from("activity_log").select("id, action, details, created_at, project_id").not("action", "like", "auth.%").order("created_at", { ascending: false }).limit(8),
+    supabase.from("activity_log").select("created_at").not("action", "like", "auth.%").gte("created_at", since.toISOString()).limit(5000),
   ]);
 
   const firstError = stats.error ?? recent.error ?? reports.error ?? activity.error ?? activityWindow.error;

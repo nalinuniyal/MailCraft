@@ -62,7 +62,7 @@ function useTileWidth(size: TileSize) {
   return [ref, Math.floor((width - GRID_GAP * (cols - 1)) / cols)] as const;
 }
 
-function ClientTile({ html, client, dark, blockImages, tileWidth, onOpen }: { html: string; client: EmailClient; dark: boolean; blockImages: boolean; tileWidth: number; onOpen: (c: EmailClient) => void }) {
+const ClientTile = React.memo(function ClientTile({ html, client, dark, blockImages, tileWidth, onOpen }: { html: string; client: EmailClient; dark: boolean; blockImages: boolean; tileWidth: number; onOpen: (c: EmailClient) => void }) {
   const [ref, inView] = useInView<HTMLDivElement>();
   const preview = React.useMemo<PreviewDocument | null>(() => (inView ? buildPreviewDocument(html, { client: client.id, dark, blockRemoteImages: blockImages }) : null), [inView, html, client.id, dark, blockImages]);
   const scale = tileWidth / client.width;
@@ -95,7 +95,7 @@ function ClientTile({ html, client, dark, blockImages, tileWidth, onOpen }: { ht
       </div>
     </div>
   );
-}
+});
 
 export function PreviewGrid({ html: source, settings, onSettingsChange }: { html: string; settings: GridSettings; onSettingsChange: (s: GridSettings) => void }) {
   const hasTags = React.useMemo(() => findMergeTags(source).length > 0 || hasAmpscript(source) || /%%[A-Za-z_]/.test(source), [source]);

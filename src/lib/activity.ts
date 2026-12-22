@@ -4,7 +4,8 @@ import type { Database, Json } from "@/lib/types/database";
 export type ActivityAction =
   | "project.created" | "project.uploaded" | "project.renamed" | "project.duplicated" | "project.deleted"
   | "project.saved" | "version.restored" | "ai.applied" | "report.created" | "template.saved" | "template.cloned"
-  | "component.saved" | "test.sent" | "salesforce.pushed" | "salesforce.imported";
+  | "component.saved" | "test.sent" | "salesforce.pushed" | "salesforce.imported"
+  | "auth.signed_in" | "auth.signed_up";
 
 export async function logActivity(
   supabase: SupabaseClient<Database>,
@@ -35,4 +36,6 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   "test.sent": "Sent test email",
   "salesforce.pushed": "Sent to Salesforce",
   "salesforce.imported": "Imported from Salesforce",
+  "auth.signed_in": "Signed in",
+  "auth.signed_up": "Created account",
 };

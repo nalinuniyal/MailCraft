@@ -153,6 +153,8 @@ export type Database = {
       set_app_secret: { Args: { p_name: string; p_value_enc: string }; Returns: undefined };
       delete_app_secret: { Args: { p_name: string }; Returns: undefined };
       record_ai_usage: { Args: { p_provider: string; p_task: string; p_model: string; p_input: number; p_output: number; p_ok: boolean; p_status: number | null }; Returns: undefined };
+      admin_list_users: { Args: Record<string, never>; Returns: { id: string; email: string; first_name: string | null; last_name: string | null; display_name: string | null; created_at: string; last_sign_in_at: string | null; confirmed: boolean; is_admin: boolean; emails: number; ai_requests_30d: number; last_active_at: string | null }[] };
+      admin_user_log: { Args: { p_limit?: number; p_user?: string | null }; Returns: { at: string; user_id: string | null; email: string; source: string; action: string; details: Json }[] };
       ai_usage_summary: { Args: { p_days?: number }; Returns: { day: string; provider: string; requests: number; failed: number; input_tokens: number; output_tokens: number; users: number }[] };
     };
     Enums: Record<string, never>;

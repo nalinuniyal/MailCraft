@@ -9,6 +9,8 @@ import { registerEmailLanguages } from "@/lib/editor/monaco-languages";
 // Self-hosted Monaco (copied to /public/monaco by scripts/copy-monaco.mjs); no CDN.
 loader.config({ paths: { vs: "/monaco/vs" } });
 
+const EDITOR_FONT = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
+
 export type EditorMarker = { line: number; column?: number; endLine?: number; endColumn?: number; message: string; severity: "critical" | "high" | "medium" | "low" };
 
 export interface CodeEditorHandle {
@@ -141,6 +143,8 @@ export const CodeEditor = React.forwardRef<CodeEditorHandle, Props>(function Cod
   };
 
   const onMount: OnMount = (ed, monaco) => {
+    // Re-measure once web fonts settle so the caret lines up with the characters.
+    void document.fonts?.ready.then(() => monaco.editor.remeasureFonts());
     editorRef.current = ed;
     monacoRef.current = monaco as unknown as typeof import("monaco-editor");
     // Monaco virtualises scrolling; if the browser natively scrolls its viewport
@@ -187,7 +191,9 @@ export const CodeEditor = React.forwardRef<CodeEditorHandle, Props>(function Cod
         loading={<div className="text-muted-foreground flex h-full items-center justify-center gap-2 text-sm"><Loader2 className="size-4 animate-spin" /> Loading editor…</div>}
         options={{
           fontSize,
-          fontFamily: "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace",
+          // Plain installed fonts: Monaco measures character widths itself and can't resolve
+          // CSS variables, which put the caret and clicks out of line with the text.
+          fontFamily: EDITOR_FONT,
           fontLigatures: false,
           wordWrap: wordWrap ? "on" : "off",
           minimap: { enabled: minimap },

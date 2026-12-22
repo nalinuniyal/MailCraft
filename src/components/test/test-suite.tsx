@@ -54,16 +54,16 @@ export function TestSuite({ project, aiConfigured, smtp, salesforce, initialTab 
         </div>
       </div>
       <Tabs value={tab} onValueChange={setTab} className="gap-5">
-        <TabsList className="h-10 w-full justify-start overflow-x-auto sm:w-fit">
-          <TabsTrigger value="previews" className="px-3"><LayoutGrid /> Inbox previews</TabsTrigger>
-          <TabsTrigger value="inbox" className="px-3"><Inbox /> Subject &amp; preview</TabsTrigger>
-          <TabsTrigger value="checks" className="px-3"><ListChecks /> Prepare for send</TabsTrigger>
-          <TabsTrigger value="tools" className="px-3"><Wrench /> Code tools</TabsTrigger>
-          <TabsTrigger value="send" className="px-3"><Send /> Send test</TabsTrigger>
-          {salesforce.agent && <TabsTrigger value="agent" className="px-3"><Bot /> Agentforce</TabsTrigger>}
+        <TabsList className="grid h-auto w-full grid-cols-5 gap-0.5 sm:flex sm:h-10 sm:w-fit max-sm:[&>button]:min-w-0 max-sm:[&>button]:h-auto max-sm:[&>button]:flex-col max-sm:[&>button]:gap-0.5 max-sm:[&>button]:px-1 max-sm:[&>button]:py-1.5 max-sm:[&>button]:text-[10px]">
+          <TabsTrigger value="previews" className="px-3"><LayoutGrid /> <span className="truncate"><span className="sm:hidden">Previews</span><span className="max-sm:hidden">Inbox previews</span></span></TabsTrigger>
+          <TabsTrigger value="inbox" className="px-3"><Inbox /> <span className="truncate"><span className="sm:hidden">Subject</span><span className="max-sm:hidden">Subject &amp; preview</span></span></TabsTrigger>
+          <TabsTrigger value="checks" className="px-3"><ListChecks /> <span className="truncate"><span className="sm:hidden">Checks</span><span className="max-sm:hidden">Prepare for send</span></span></TabsTrigger>
+          <TabsTrigger value="tools" className="px-3"><Wrench /> <span className="truncate"><span className="sm:hidden">Tools</span><span className="max-sm:hidden">Code tools</span></span></TabsTrigger>
+          <TabsTrigger value="send" className="px-3"><Send /> <span className="truncate"><span className="sm:hidden">Send</span><span className="max-sm:hidden">Send test</span></span></TabsTrigger>
+          {salesforce.agent && <TabsTrigger value="agent" className="px-3 max-sm:col-span-5 max-sm:flex-row"><Bot /> Agentforce</TabsTrigger>}
         </TabsList>
         <TabsContent value="previews"><PreviewGrid html={html} settings={grid} onSettingsChange={updateGrid} /></TabsContent>
-        <TabsContent value="inbox"><InboxView projectId={project.id} html={html} subject={meta.subject} preheader={meta.preheader} onChange={setMeta} /></TabsContent>
+        <TabsContent value="inbox"><InboxView projectId={project.id} html={html} subject={meta.subject} preheader={meta.preheader} onChange={setMeta} aiConfigured={aiConfigured} /></TabsContent>
         <TabsContent value="checks" forceMount hidden={tab !== "checks"}><PrepareForSend html={html} projectId={project.id} subject={meta.subject} preheader={meta.preheader} aiConfigured={aiConfigured} onGoTo={setTab} /></TabsContent>
         <TabsContent value="tools"><CodeTools projectId={project.id} html={html} onApplied={setHtml} /></TabsContent>
         <TabsContent value="send"><SendTest projectId={project.id} html={html} subject={meta.subject} smtp={smtp} /></TabsContent>
