@@ -17,8 +17,6 @@ const anyKey = /^\S{20,400}$/;
 export const SERVER_KEY_FIELDS = [
   { name: "GEMINI_API_KEY", label: "Google AI key", hint: "Free at aistudio.google.com → Get API key.", group: "ai", secret: true, min: 20, pattern: anyKey },
   { name: "GROQ_API_KEY", label: "Groq key", hint: "console.groq.com → API Keys.", group: "ai", secret: true, min: 20, pattern: anyKey },
-  { name: "CEREBRAS_API_KEY", label: "Cerebras key", hint: "cloud.cerebras.ai → API Keys.", group: "ai", secret: true, min: 20, pattern: anyKey },
-  { name: "ANTHROPIC_API_KEY", label: "Anthropic key", hint: "console.anthropic.com → API Keys.", group: "ai", secret: true, min: 20, pattern: anyKey },
   { name: "XAI_API_KEY", label: "xAI key", hint: "console.x.ai → API Keys.", group: "ai", secret: true, min: 20, pattern: anyKey },
   { name: "SMTP_HOST", label: "Mail server", hint: "For Gmail: smtp.gmail.com", group: "mail", secret: false, min: 3, pattern: /^[A-Za-z0-9.-]{3,253}$/, placeholder: "smtp.gmail.com" },
   { name: "SMTP_PORT", label: "Port", hint: "587 for most providers (465 also works).", group: "mail", secret: false, min: 2, pattern: /^\d{2,5}$/, placeholder: "587" },

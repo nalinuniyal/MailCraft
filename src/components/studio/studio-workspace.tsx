@@ -28,6 +28,7 @@ import { downloadText } from "@/lib/download";
 import { byteLength, formatBytes, slugify, cn } from "@/lib/utils";
 import { GMAIL_CLIP_BYTES } from "@/lib/email/limits";
 import type { PreferencesRow } from "@/lib/types/database";
+import { EditorTipBar } from "./editor-tip-bar";
 
 export interface StudioProject {
   id: string;
@@ -189,6 +190,8 @@ export function StudioWorkspace({ project, prefs, aiConfigured = false, library 
           <PushToSalesforceDialog open={sfOpen} onOpenChange={setSfOpen} projectId={project.id} name={name} beforePush={() => persist({ createVersion: false, source: "autosave", quiet: true })} />
         </div>
       </div>
+
+      <EditorTipBar html={html} onReveal={(l) => editor.current?.revealLine(l)} onShowAll={() => { setShowInspector(true); setInspectorTab("tips"); }} />
 
       {/* Workspace */}
       <Group orientation="horizontal" className="min-h-0 flex-1" id="studio-layout">

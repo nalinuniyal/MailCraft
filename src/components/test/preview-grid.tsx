@@ -44,6 +44,24 @@ function useInView<T extends Element>(margin = "400px") {
   return [ref, seen] as const;
 }
 
+const GRID_GAP = 16;
+
+/** Large tiles stretch so each row fills the full width instead of leaving a gap on the right. */
+function useTileWidth(size: TileSize) {
+  const [el, ref] = React.useState<HTMLDivElement | null>(null);
+  const [width, setWidth] = React.useState(0);
+  React.useEffect(() => {
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  const base = TILE_SIZES[size];
+  if (size !== "L" || width < base) return [ref, base] as const;
+  const cols = Math.max(1, Math.floor((width + GRID_GAP) / (base + GRID_GAP)));
+  return [ref, Math.floor((width - GRID_GAP * (cols - 1)) / cols)] as const;
+}
+
 function ClientTile({ html, client, dark, blockImages, tileWidth, onOpen }: { html: string; client: EmailClient; dark: boolean; blockImages: boolean; tileWidth: number; onOpen: (c: EmailClient) => void }) {
   const [ref, inView] = useInView<HTMLDivElement>();
   const preview = React.useMemo<PreviewDocument | null>(() => (inView ? buildPreviewDocument(html, { client: client.id, dark, blockRemoteImages: blockImages }) : null), [inView, html, client.id, dark, blockImages]);
@@ -84,6 +102,7 @@ export function PreviewGrid({ html: source, settings, onSettingsChange }: { html
   const data = useTestData();
   const html = React.useMemo(() => (settings.merge && hasTags ? renderPersonalized(source, data.row, data.tables).html : source), [source, settings.merge, hasTags, data.row, data.tables]);
   const [open, setOpen] = React.useState<EmailClient | null>(null);
+  const [gridRef, tileWidth] = useTileWidth(settings.size);
   const selected = new Set(settings.clients);
   const clients = EMAIL_CLIENTS.filter((c) => selected.has(c.id));
   const toggle = (id: string) => {
@@ -154,9 +173,9 @@ export function PreviewGrid({ html: source, settings, onSettingsChange }: { html
       {clients.length === 0 ? (
         <p className="text-muted-foreground rounded-xl border border-dashed p-10 text-center text-sm">Pick at least one email client above.</p>
       ) : (
-        <div className="flex flex-wrap gap-4" data-testid="preview-grid">
+        <div ref={gridRef} className="flex flex-wrap gap-4" data-testid="preview-grid">
           {clients.map((c) => (
-            <ClientTile key={c.id} html={html} client={c} dark={settings.dark} blockImages={settings.blockImages} tileWidth={TILE_SIZES[settings.size]} onOpen={setOpen} />
+            <ClientTile key={c.id} html={html} client={c} dark={settings.dark} blockImages={settings.blockImages} tileWidth={tileWidth} onOpen={setOpen} />
           ))}
         </div>
       )}

@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VersionsPanel } from "./versions-panel";
 import { useAnalysis, IssuesTab, CompatTab } from "./analysis-panel";
 import { TipsList } from "@/components/tips/tips-list";
+import { SHOW_TIPS_EVENT } from "./editor-tip-bar";
 import { countIssues } from "@/lib/email/types";
 import type { CodeEditorHandle, EditorMarker } from "@/components/editor/code-editor";
 import type { VersionSource } from "@/lib/types/database";
@@ -83,6 +84,7 @@ export function StudioInspector(props: InspectorProps) {
         <CompatTab analysis={analysis} html={html} onReveal={(l) => onRevealLine(l)} />
       </TabsContent>
       <TabsContent value="tips" className="min-h-0 overflow-y-auto p-3 scrollbar-thin">
+        <button type="button" className="text-primary mb-2 text-xs font-medium hover:underline" onClick={() => window.dispatchEvent(new Event(SHOW_TIPS_EVENT))}>Show tips above the editor</button>
         <TipsList html={html} onReveal={(l) => onRevealLine(l)} />
       </TabsContent>
       <TabsContent value="ai" className="min-h-0" forceMount hidden={tab !== "ai"}>

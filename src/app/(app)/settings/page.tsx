@@ -8,6 +8,7 @@ import { isTestSendConfigured } from "@/lib/mail/smtp";
 import { SmtpForm } from "@/components/mail/smtp-form";
 import { FigmaCard } from "@/components/settings/figma-card";
 import { Mail } from "lucide-react";
+import { AiUsageCard, type UsageRow } from "@/components/settings/ai-usage-card";
 import { ServerKeysCard, type ServerKeyState } from "@/components/settings/server-keys-card";
 import { SERVER_KEY_FIELDS } from "@/lib/server-keys/fields";
 import { loadServerKeys, storedValue } from "@/lib/server-keys/store";
@@ -22,6 +23,7 @@ export default async function SettingsPage() {
   const { data: figma, error: figmaErr } = await supabase.from("figma_settings").select("figma_user").eq("user_id", user.id).maybeSingle();
   const { data: isAdmin } = await supabase.rpc("is_app_admin");
   let keys: ServerKeyState | null = null;
+  let usage: { rows: UsageRow[]; tableMissing: boolean } | null = null;
   await loadServerKeys({ force: !!isAdmin });
   if (isAdmin) {
     keys = Object.fromEntries(SERVER_KEY_FIELDS.map((f) => {
@@ -29,6 +31,8 @@ export default async function SettingsPage() {
       const status = process.env[f.name]?.trim() ? "hosting" : saved ? "app" : null;
       return [f.name, { status, value: !f.secret && status === "app" ? saved : undefined }];
     }));
+    const { data, error } = await supabase.rpc("ai_usage_summary", { p_days: 30 });
+    usage = { rows: data ?? [], tableMissing: !!error && /ai_usage/.test(error.message) };
   }
   return (
     <div className="mx-auto grid max-w-3xl gap-5 p-4 md:p-6">
@@ -45,6 +49,7 @@ export default async function SettingsPage() {
           <SmtpForm current={smtp} serverConfigured={isTestSendConfigured()} />
         )}
       </section>
+      {usage && <AiUsageCard rows={usage.rows} tableMissing={usage.tableMissing} />}
       {keys && <ServerKeysCard state={keys} />}
       <FigmaCard connectedAs={figma ? figma.figma_user || "your Figma account" : null} tableMissing={!!figmaErr && /figma_settings/.test(figmaErr.message)} />
     </div>

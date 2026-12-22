@@ -152,6 +152,8 @@ export type Database = {
       get_app_secrets: { Args: Record<string, never>; Returns: { name: string; value_enc: string; updated_at: string }[] };
       set_app_secret: { Args: { p_name: string; p_value_enc: string }; Returns: undefined };
       delete_app_secret: { Args: { p_name: string }; Returns: undefined };
+      record_ai_usage: { Args: { p_provider: string; p_task: string; p_model: string; p_input: number; p_output: number; p_ok: boolean; p_status: number | null }; Returns: undefined };
+      ai_usage_summary: { Args: { p_days?: number }; Returns: { day: string; provider: string; requests: number; failed: number; input_tokens: number; output_tokens: number; users: number }[] };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

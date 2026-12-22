@@ -1,6 +1,7 @@
 import "server-only";
 import type { ZodType } from "zod";
 import { loadServerKeys } from "@/lib/server-keys/store";
+import { recordAiUsage } from "./usage";
 import { AiError, getAiProviders, type AiProvider } from "./provider";
 import { callAnthropic } from "./anthropic";
 import { callOpenAiCompatible } from "./openai-compatible";
@@ -45,9 +46,12 @@ export async function callStructured<T>(opts: Omit<StructuredRequest<T>, "model"
   for (const p of ordered) {
     const req = { ...rest, model: task === "vision" ? p.vision! : p === owner && model ? model : p.models[task] };
     try {
-      return await callOne(p, req);
+      const result = await callOne(p, req);
+      recordAiUsage({ provider: p.id, task, model: result.model || req.model, input: result.usage.input, output: result.usage.output, ok: true });
+      return result;
     } catch (e) {
       last = e;
+      recordAiUsage({ provider: p.id, task, model: req.model, input: 0, output: 0, ok: false, status: e instanceof AiError ? e.status : null });
       if (!shouldFallBack(e)) throw e;
     }
   }

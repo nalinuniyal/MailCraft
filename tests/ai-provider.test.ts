@@ -10,6 +10,7 @@ vi.mock("@/lib/server-keys/store", () => ({
   loadServerKeys: async () => {},
   storedKeyNames: () => [],
 }));
+vi.mock("@/lib/ai/usage", () => ({ recordAiUsage: () => {} }));
 
 const KEYS = ["AI_PROVIDER", "AI_FALLBACK", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "CEREBRAS_API_KEY", "ANTHROPIC_API_KEY", "XAI_API_KEY", "GROK_API_KEY", "GROQ_API_KEY", "AI_MODEL_ANALYZE", "AI_MODEL_ASSIST", "AI_BASE_URL", "ANTHROPIC_MODEL_ANALYZE"];
 const setEnv = (vars: Record<string, string>) => {
