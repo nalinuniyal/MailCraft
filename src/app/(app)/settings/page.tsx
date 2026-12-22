@@ -10,7 +10,7 @@ import { FigmaCard } from "@/components/settings/figma-card";
 import { Mail } from "lucide-react";
 import { ServerKeysCard, type ServerKeyState } from "@/components/settings/server-keys-card";
 import { SERVER_KEY_FIELDS } from "@/lib/server-keys/fields";
-import { loadServerKeys, storedKeyNames } from "@/lib/server-keys/store";
+import { loadServerKeys, storedValue } from "@/lib/server-keys/store";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -22,10 +22,13 @@ export default async function SettingsPage() {
   const { data: figma, error: figmaErr } = await supabase.from("figma_settings").select("figma_user").eq("user_id", user.id).maybeSingle();
   const { data: isAdmin } = await supabase.rpc("is_app_admin");
   let keys: ServerKeyState | null = null;
+  await loadServerKeys({ force: !!isAdmin });
   if (isAdmin) {
-    await loadServerKeys({ force: true });
-    const saved = new Set(storedKeyNames());
-    keys = Object.fromEntries(SERVER_KEY_FIELDS.map((f) => [f.name, process.env[f.name]?.trim() ? "hosting" : saved.has(f.name) ? "app" : null]));
+    keys = Object.fromEntries(SERVER_KEY_FIELDS.map((f) => {
+      const saved = storedValue(f.name);
+      const status = process.env[f.name]?.trim() ? "hosting" : saved ? "app" : null;
+      return [f.name, { status, value: !f.secret && status === "app" ? saved : undefined }];
+    }));
   }
   return (
     <div className="mx-auto grid max-w-3xl gap-5 p-4 md:p-6">

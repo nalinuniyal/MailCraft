@@ -3,6 +3,7 @@ import nodemailer from "nodemailer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types/database";
 import { decryptSecret } from "@/lib/crypto/secret";
+import { loadServerKeys, serverEnv } from "@/lib/server-keys/store";
 
 export interface SmtpConfig {
   host: string;
@@ -43,7 +44,7 @@ export function normalizeFrom(from: string, user?: string) {
 }
 
 /** Reads SMTP settings from env. Returns null when test sends are not configured there. */
-export function smtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfig | null {
+export function smtpConfig(env: NodeJS.ProcessEnv = serverEnv()): SmtpConfig | null {
   const host = unquote(env.SMTP_HOST);
   const user = unquote(env.SMTP_USER) || undefined;
   const from = normalizeFrom(env.SMTP_FROM ?? "", user);
@@ -66,6 +67,7 @@ export async function resolveSmtp(supabase: SupabaseClient<Database>, userId: st
       from: normalizeFrom(data.from_address, data.username ?? undefined), source: "account",
     };
   }
+  await loadServerKeys();
   return smtpConfig();
 }
 

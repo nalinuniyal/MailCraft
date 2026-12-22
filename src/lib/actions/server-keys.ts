@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import { encryptSecret, isSecretKeyConfigured } from "@/lib/crypto/secret";
 import { loadServerKeys } from "@/lib/server-keys/store";
-import { isServerKeyName, SERVER_KEY_FIELDS } from "@/lib/server-keys/fields";
+import { fieldFor, isServerKeyName } from "@/lib/server-keys/fields";
 import type { ActionResult } from "./projects";
 
 const upgradeMsg = "Your database needs the latest update. In Supabase, run supabase/upgrade.sql in the SQL Editor, then try again.";
@@ -18,9 +18,9 @@ function explain(message: string) {
 export async function saveServerKey(name: string, value: string): Promise<ActionResult> {
   await requireUser();
   if (!isServerKeyName(name)) return { ok: false, error: "Unknown key." };
-  const field = SERVER_KEY_FIELDS.find((f) => f.name === name)!;
-  const v = value.trim();
-  if (!field.pattern.test(v)) return { ok: false, error: `That doesn't look like a ${field.label.toLowerCase()}. ${field.hint}` };
+  const field = fieldFor(name)!;
+  const v = field.secret && field.group === "mail" ? value.replace(/\s+/g, "") : value.trim();
+  if (!field.pattern.test(v)) return { ok: false, error: field.group === "ai" ? "That doesn't look like a whole key. Copy it again and paste it without spaces." : `Check the ${field.label.toLowerCase()}. ${field.hint}` };
   if (!isSecretKeyConfigured()) return { ok: false, error: "The server has no encryption key yet, so keys can't be stored safely. Add INTEGRATION_SECRET_KEY in the hosting settings once." };
   const supabase = await createClient();
   const { data: admin } = await supabase.rpc("is_app_admin");
@@ -29,6 +29,7 @@ export async function saveServerKey(name: string, value: string): Promise<Action
   if (error) return { ok: false, error: explain(error.message) };
   await loadServerKeys({ force: true });
   revalidatePath("/settings");
+  revalidatePath("/test", "layout");
   return { ok: true, data: undefined };
 }
 
@@ -40,5 +41,6 @@ export async function deleteServerKey(name: string): Promise<ActionResult> {
   if (error) return { ok: false, error: explain(error.message) };
   await loadServerKeys({ force: true });
   revalidatePath("/settings");
+  revalidatePath("/test", "layout");
   return { ok: true, data: undefined };
 }

@@ -20,6 +20,18 @@ export function serverValue(name: string): string | undefined {
   return process.env[name]?.trim() || stored[name] || undefined;
 }
 
+/** The environment with keys saved in the app filled in where the environment has none. */
+export function serverEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const [k, v] of Object.entries(stored)) if (!env[k]?.trim()) env[k] = v;
+  return env;
+}
+
+/** A saved value, for showing non-secret settings (such as the mail server) to admins. */
+export function storedValue(name: string): string | undefined {
+  return stored[name];
+}
+
 /** Names of the keys saved in the app (never their values). */
 export function storedKeyNames(): string[] {
   return Object.keys(stored);
