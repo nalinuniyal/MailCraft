@@ -63,7 +63,7 @@ Models: AI analysis and fixes use `claude-opus-5-5`; the assistant chat uses `cl
    | `PROJECT_CREATE_RATE_LIMIT_PER_HOUR` | no | default 100 |
    | `REPORT_RATE_LIMIT_PER_HOUR` | no | QA reports, default 60 |
    | `LIBRARY_WRITE_RATE_LIMIT_PER_HOUR` | no | template and component saves, default 120 |
-   | `INTEGRATION_SECRET_KEY` | for Salesforce and in-app mail settings | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts stored Salesforce secrets and SMTP passwords. Mark **Sensitive**; changing it means reconnecting both |
+   | `INTEGRATION_SECRET_KEY` | for Salesforce and in-app mail settings | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts stored Salesforce secrets and SMTP passwords. Mark **Sensitive**; changing it means reconnecting both. Optional: if it is not set, Sendable derives a key from a server secret it already has (Supabase service role key or the AI key). Rotating that secret then means re-entering saved Salesforce, Figma and SMTP secrets |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | optional | a server-wide mail account for test sends. Users can connect their own in **Settings › Test sending** instead, with no redeploy. Gmail: `smtp.gmail.com`, port 587, an app password |
    | `TEST_SEND_RATE_LIMIT_PER_HOUR` | no | default 20 |
    | `SALESFORCE_PUSH_RATE_LIMIT_PER_HOUR`, `AGENTFORCE_RATE_LIMIT_PER_HOUR` | no | defaults 60 and 200 |
@@ -113,4 +113,4 @@ Each user connects their own org on the **Salesforce** page, which walks through
 - Merge tags are converted to Salesforce merge fields using the mapping on the Salesforce page (defaults: `first_name` → `Contact.FirstName`, `company` → `Account.Name`, and so on). Tags with no mapping are sent as typed, and fallback text (`| default: "…"`) is removed because Classic merge fields have no default.
 - **Import** lists Classic `custom` and `html` templates (Lightning email templates aren't supported by this API path) and copies one into a new email, converting known merge fields back to tags. The run-as user needs read access to the folders.
 - Agentforce chats go through `/api/salesforce/agent`, so access tokens never reach the browser. The Agent API lives at `api.salesforce.com`.
-- The consumer secret is encrypted with AES-256-GCM using `INTEGRATION_SECRET_KEY` before it is stored.
+- The consumer secret is encrypted with AES-256-GCM using `INTEGRATION_SECRET_KEY` (or, when that is not set, a key derived with HKDF from an existing server secret) before it is stored.

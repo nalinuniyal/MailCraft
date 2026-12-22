@@ -83,7 +83,7 @@ How the AI features work:
 | `PROJECT_CREATE_RATE_LIMIT_PER_HOUR` | no | default 100 |
 | `REPORT_RATE_LIMIT_PER_HOUR` | no | QA reports, default 60 |
 | `LIBRARY_WRITE_RATE_LIMIT_PER_HOUR` | no | template and component saves, default 120 |
-| `INTEGRATION_SECRET_KEY` | for Salesforce and in-app mail settings | `openssl rand -base64 32`; encrypts stored Salesforce secrets and SMTP passwords |
+| `INTEGRATION_SECRET_KEY` | for Salesforce and in-app mail settings | `openssl rand -base64 32`; encrypts stored Salesforce secrets and SMTP passwords. Optional: without it a key is derived from an existing server secret |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | optional | server-wide mail account for test sends. Each user can instead connect their own in **Settings › Test sending** (no redeploy). TLS follows the port (465 = SSL, 587 = STARTTLS); quotes and app-password spaces are cleaned up |
 
 Without Supabase variables the app shows a `/setup` page instead of crashing.
