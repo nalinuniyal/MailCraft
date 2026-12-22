@@ -1,4 +1,5 @@
 import "server-only";
+import { serverValue } from "@/lib/server-keys/store";
 
 /* Which AI provider Sendable talks to. The only module that reads AI keys,
  * together with the two clients. "server-only" makes any import from a client
@@ -57,7 +58,7 @@ const PRESETS: Record<AiProviderId, { label: string; keyVar: string; aliases?: s
 /** Default preference when AI_PROVIDER isn't set: paid keys first, then the free tiers with the most room. */
 const ORDER: AiProviderId[] = ["anthropic", "xai", "gemini", "cerebras", "groq"];
 
-const keyFor = (id: AiProviderId) => [PRESETS[id].keyVar, ...(PRESETS[id].aliases ?? [])].map((k) => process.env[k]?.trim()).find(Boolean);
+const keyFor = (id: AiProviderId) => [PRESETS[id].keyVar, ...(PRESETS[id].aliases ?? [])].map((k) => serverValue(k)).find(Boolean);
 
 function build(id: AiProviderId, primary: boolean): AiProvider | null {
   const env = process.env;

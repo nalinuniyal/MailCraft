@@ -4,6 +4,13 @@ import { getAiProvider, aiSetupHint } from "@/lib/ai/provider";
 import { callStructured } from "@/lib/ai/client";
 import { extractJson } from "@/lib/ai/openai-compatible";
 
+// Keys saved in the app are loaded from the database; these tests use the environment only.
+vi.mock("@/lib/server-keys/store", () => ({
+  serverValue: (name: string) => process.env[name]?.trim() || undefined,
+  loadServerKeys: async () => {},
+  storedKeyNames: () => [],
+}));
+
 const KEYS = ["AI_PROVIDER", "AI_FALLBACK", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "CEREBRAS_API_KEY", "ANTHROPIC_API_KEY", "XAI_API_KEY", "GROK_API_KEY", "GROQ_API_KEY", "AI_MODEL_ANALYZE", "AI_MODEL_ASSIST", "AI_BASE_URL", "ANTHROPIC_MODEL_ANALYZE"];
 const setEnv = (vars: Record<string, string>) => {
   for (const k of KEYS) vi.stubEnv(k, "");

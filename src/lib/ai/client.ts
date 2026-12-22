@@ -1,5 +1,6 @@
 import "server-only";
 import type { ZodType } from "zod";
+import { loadServerKeys } from "@/lib/server-keys/store";
 import { AiError, getAiProviders, type AiProvider } from "./provider";
 import { callAnthropic } from "./anthropic";
 import { callOpenAiCompatible } from "./openai-compatible";
@@ -32,6 +33,7 @@ function shouldFallBack(e: unknown) {
  * provider is rate limited or unreachable, the next configured one is tried.
  */
 export async function callStructured<T>(opts: Omit<StructuredRequest<T>, "model"> & { task: "analyze" | "assist" | "vision"; model?: string | null }): Promise<StructuredResult<T>> {
+  await loadServerKeys();
   const all = getAiProviders();
   if (!all.length) throw new AiError("AI is not configured on this server.", 503);
   const providers = opts.task === "vision" ? all.filter((p) => p.vision) : all;

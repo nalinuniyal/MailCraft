@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import { StudioWorkspace } from "@/components/studio/studio-workspace";
 import { isAiConfigured } from "@/lib/ai/client";
+import { loadServerKeys } from "@/lib/server-keys/store";
 import { loadCategories, loadComponents } from "@/lib/data/library";
 
 export async function generateMetadata({ params }: PageProps<"/studio/[projectId]">): Promise<Metadata> {
@@ -18,6 +19,7 @@ export default async function StudioPage({ params }: PageProps<"/studio/[project
   const { projectId } = await params;
   if (!z.uuid().safeParse(projectId).success) notFound();
   const user = await requireUser();
+  await loadServerKeys();
   const supabase = await createClient();
   const [{ data: project }, { data: prefs }, components, categories] = await Promise.all([
     supabase.from("projects").select("id, name, html, updated_at").eq("id", projectId).maybeSingle(),

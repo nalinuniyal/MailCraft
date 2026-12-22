@@ -148,6 +148,10 @@ export type Database = {
     Functions: {
       consume_rate_limit: { Args: { p_bucket: string; p_limit: number; p_window_seconds: number }; Returns: { allowed: boolean; remaining: number; reset_at: string }[] };
       dashboard_stats: { Args: Record<string, never>; Returns: Json };
+      is_app_admin: { Args: Record<string, never>; Returns: boolean };
+      get_app_secrets: { Args: Record<string, never>; Returns: { name: string; value_enc: string; updated_at: string }[] };
+      set_app_secret: { Args: { p_name: string; p_value_enc: string }; Returns: undefined };
+      delete_app_secret: { Args: { p_name: string }; Returns: undefined };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

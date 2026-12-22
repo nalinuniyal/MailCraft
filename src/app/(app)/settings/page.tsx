@@ -8,6 +8,9 @@ import { isTestSendConfigured } from "@/lib/mail/smtp";
 import { SmtpForm } from "@/components/mail/smtp-form";
 import { FigmaCard } from "@/components/settings/figma-card";
 import { Mail } from "lucide-react";
+import { ServerKeysCard, type ServerKeyState } from "@/components/settings/server-keys-card";
+import { SERVER_KEY_FIELDS } from "@/lib/server-keys/fields";
+import { loadServerKeys, storedKeyNames } from "@/lib/server-keys/store";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -17,6 +20,13 @@ export default async function SettingsPage() {
   const { data: prefs } = await supabase.from("user_preferences").select("theme, editor_font_size, editor_word_wrap, editor_minimap, autosave, default_viewport").eq("user_id", user.id).maybeSingle();
   const { summary: smtp, tableMissing } = await loadSmtpSummary(supabase, user.id);
   const { data: figma, error: figmaErr } = await supabase.from("figma_settings").select("figma_user").eq("user_id", user.id).maybeSingle();
+  const { data: isAdmin } = await supabase.rpc("is_app_admin");
+  let keys: ServerKeyState | null = null;
+  if (isAdmin) {
+    await loadServerKeys({ force: true });
+    const saved = new Set(storedKeyNames());
+    keys = Object.fromEntries(SERVER_KEY_FIELDS.map((f) => [f.name, process.env[f.name]?.trim() ? "hosting" : saved.has(f.name) ? "app" : null]));
+  }
   return (
     <div className="mx-auto grid max-w-3xl gap-5 p-4 md:p-6">
       <PageHeader title="Settings" description={<>Editor, test sending, connections and your data. Your photo, name, password and colours are on your <Link href="/profile" className="text-primary hover:underline">Profile</Link>.</>} />
@@ -32,6 +42,7 @@ export default async function SettingsPage() {
           <SmtpForm current={smtp} serverConfigured={isTestSendConfigured()} />
         )}
       </section>
+      {keys && <ServerKeysCard state={keys} />}
       <FigmaCard connectedAs={figma ? figma.figma_user || "your Figma account" : null} tableMissing={!!figmaErr && /figma_settings/.test(figmaErr.message)} />
     </div>
   );

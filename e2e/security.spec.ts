@@ -44,3 +44,10 @@ test("AI routes say plainly when no key is configured", async ({ page, request }
   expect(res.status()).toBe(503);
   expect((await res.json()).code).toBe("ai_not_configured");
 });
+
+test("server keys are hidden from people who aren't admins", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Test sending" })).toBeVisible();
+  await expect(page.getByTestId("server-keys-card")).toHaveCount(0);
+});

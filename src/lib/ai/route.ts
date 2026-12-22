@@ -1,6 +1,7 @@
 import "server-only";
 import { requireApiUser, readJson } from "@/lib/api";
 import { consumeRateLimit, rateLimitResponse, envInt } from "@/lib/rate-limit";
+import { loadServerKeys } from "@/lib/server-keys/store";
 import { isAiConfigured, aiSetupHint, AiError } from "./client";
 
 /** HTML larger than this is not sent to the AI provider (cost and latency guard). */
@@ -10,6 +11,7 @@ export const AI_MAX_HTML_BYTES = envInt("AI_MAX_HTML_BYTES", 400_000);
 export async function aiRequest(req: Request, opts: { maxBytes?: number } = {}) {
   const auth = await requireApiUser();
   if ("error" in auth) return { response: auth.error } as const;
+  await loadServerKeys();
   if (!isAiConfigured()) {
     console.error(`[ai] not configured: ${aiSetupHint()}`);
     return { response: Response.json({ error: "AI isn't switched on for this workspace yet. Ask your administrator to turn it on.", code: "ai_not_configured" }, { status: 503 }) } as const;

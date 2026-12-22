@@ -114,3 +114,17 @@ Each user connects their own org on the **Salesforce** page, which walks through
 - **Import** lists Classic `custom` and `html` templates (Lightning email templates aren't supported by this API path) and copies one into a new email, converting known merge fields back to tags. The run-as user needs read access to the folders.
 - Agentforce chats go through `/api/salesforce/agent`, so access tokens never reach the browser. The Agent API lives at `api.salesforce.com`.
 - The consumer secret is encrypted with AES-256-GCM using `INTEGRATION_SECRET_KEY` (or, when that is not set, a key derived with HKDF from an existing server secret) before it is stored.
+
+## Adding keys without the hosting dashboard (Server keys)
+
+Admins can add AI keys in **Settings → Server keys** instead of the hosting environment. Keys are encrypted on the server (with `INTEGRATION_SECRET_KEY`, or a key derived from an existing server secret when that is not set) and stored in `app_secrets`. The database only ever holds ciphertext, and only admins can write it. A key set in the hosting environment wins over a saved one.
+
+Make someone an admin once, in the Supabase SQL Editor:
+
+```sql
+insert into public.app_admins (user_id)
+select id from auth.users where email = 'you@example.com'
+on conflict do nothing;
+```
+
+Only admins see the Server keys card. Everyone else sees no service names.
